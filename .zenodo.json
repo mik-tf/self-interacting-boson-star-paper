@@ -1,0 +1,33 @@
+{
+  "title": "Turning-curve monotonicity, non-monotonic critical amplitude, and radial stability of four-dimensional self-interacting boson stars",
+  "version": "1.0",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/mik-tf/self-interacting-boson-star-paper",
+      "relation": "isSupplementedBy",
+      "scheme": "url"
+    }
+  ],
+  "description": "<p>We give a computer-assisted proof for the two-parameter ground-state family of four-dimensional spherically symmetric Colpi-Shapiro-Wasserman (CSW) self-interacting boson stars with potential U(phi) = phi^2 + (1/2) Lambda phi^4 (Lambda &gt;= 0, central amplitude sigma_0 &gt; 0). First, 86 exact zero-residual symbolic identities verify the First Law dM = omega_0 dN + I_Lambda dLambda with strictly positive quartic integral I_Lambda &gt; 0, the self-adjoint 2x2 Sturm-Liouville pulsation reduction L(sigma_0, Lambda) with essential spectrum [(1 - omega_0)^2, infinity) for all Lambda &gt;= 0, its five-component Plucker lift, its Lambda-independent conformal Newtonian limit as sigma_0 -&gt; 0+, and the exact turning-point Wronskian crossing-slope formula. Second, deterministic directed-rounding C99 interval arithmetic certifies an 8-slab uniform-rectangle corridor R = [0.2670, 0.2740] x [0, 2] on which M_sigma &gt; 0 on the left wall, M_sigma &lt; 0 on the right wall, and M_Lambda &gt;= 0.02304 &gt; 0 throughout, proving strict monotonicity of the corridor maximum mass M_max^cor(Lambda) for every real Lambda in [0, 2], together with a 3,061-leaf gap-closure certificate locating the unique corridor maximiser sigma_c(Lambda) inside each benchmark window at Lambda in {0, 1, 2}. Third, across ten benchmarks Lambda in {0, 1, 2, 5, 10, 15, 20, 30, 50, 100}, we certify turning-point enclosures, concavity M_{sigma,sigma} &lt; 0 (Lambda &lt;= 20), critical-amplitude non-monotonicity sigma_c(0) &lt;= 0.271105 &lt; 0.271571 &lt;= sigma_c(1) and sigma_c(2) &lt;= 0.269066 &lt; 0.271571 &lt;= sigma_c(1), normalized ratios M_max(Lambda)/sqrt(Lambda) descending across the nine positive benchmarks toward the numerical CSW TOV value 0.217533, direct Plucker plus Riccati radial stability (N_{&lt;0} = 0 sub-critical) and instability (N_{&lt;0} = 1 super-critical) for Lambda &lt;= 20, and turning-point spectral isolation (N_{&lt;-0.002} = 0, N_{&lt;+0.002} = 1) for Lambda &lt;= 15.</p>",
+  "creators": [
+    {
+      "name": "Perreault, Michaël",
+      "orcid": "https://orcid.org/0009-0003-0017-7658",
+      "affiliation": "Independent researcher"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "keywords": [
+    "boson stars",
+    "self-interacting scalar fields",
+    "Einstein-Klein-Gordon equations",
+    "radial stability",
+    "Sturm-Liouville Morse index",
+    "turning curve",
+    "interval arithmetic",
+    "computer-assisted proof"
+  ],
+  "language": "eng"
+}

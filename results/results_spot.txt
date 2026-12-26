@@ -1,0 +1,58 @@
+==========================================================================
+CSW 4D SELF-INTERACTING BOSON STAR TURNING-CURVE & SPECTRAL CERTIFIER
+Strict IEEE-754 binary64 MXCSR directed rounding | Zero-libm / Zero-FMA
+==========================================================================
+
+[1] HIGH-PRECISION BENCHMARKS & DIRECT PLUCKER/RICCATI SPECTRAL STABILITY
+  Lam =   0: PASS (L=1 R=1 W=1 leaves=30)
+    sigma_c  in [0.271012, 0.271105] hex=[0x1.15846e8f29d4p-2, 0x1.159c49774256dp-2]
+    M_max    in [0.63300079, 0.63300089] hex=[0x1.4418ae08961c2p-1, 0x1.4418b12c9734dp-1]
+    w0(s_c)  in [0.853027, 0.853070] | w0_s in [-0.4062, -0.4019]
+    M_ss     in [-6.4334, -1.2995] | dM_max/dLam in [0.032116, 0.032196]
+    Plucker: sub(0.246) N<0=0 [PASS rk>=0.0369 mt>=0.0032] | sup(0.297) N<0=1 [PASS rk>=0.0476 mt>=0.0070]
+    Isolation(mid=0.271058): N<-0.002=0 [PASS rk>=0.0643 mt>=0.0052] | N<+0.002=1 [PASS rk>=0.0408 mt>=0.0027]
+
+ALL CERTIFICATIONS PASSED
+==========================================================================
+CSW 4D SELF-INTERACTING BOSON STAR TURNING-CURVE & SPECTRAL CERTIFIER
+Strict IEEE-754 binary64 MXCSR directed rounding | Zero-libm / Zero-FMA
+==========================================================================
+
+[1] HIGH-PRECISION BENCHMARKS & DIRECT PLUCKER/RICCATI SPECTRAL STABILITY
+  Lam =   1: PASS (L=1 R=1 W=1 leaves=45)
+    sigma_c  in [0.271571, 0.271664] hex=[0x1.1616f86a09891p-2, 0x1.162ed352220bep-2]
+    M_max    in [0.66499975, 0.66499985] hex=[0x1.547ad930537a8p-1, 0x1.547adbf0604ap-1]
+    M/sqrtL  in [0.664999, 0.665000]
+    w0(s_c)  in [0.847971, 0.848013] | w0_s in [-0.4169, -0.4131]
+    M_ss     in [-7.2611, -2.0970] | dM_max/dLam in [0.031750, 0.031817]
+    Plucker: sub(0.246) N<0=0 [PASS rk>=0.0377 mt>=0.0038] | sup(0.297) N<0=1 [PASS rk>=0.0456 mt>=0.0078]
+    Isolation(mid=0.271617): N<-0.002=0 [PASS rk>=0.0662 mt>=0.0060] | N<+0.002=1 [PASS rk>=0.0439 mt>=0.0036]
+
+ALL CERTIFICATIONS PASSED
+==========================================================================
+CSW 4D SELF-INTERACTING BOSON STAR TURNING-CURVE & SPECTRAL CERTIFIER
+Strict IEEE-754 binary64 MXCSR directed rounding | Zero-libm / Zero-FMA
+==========================================================================
+
+[1] HIGH-PRECISION BENCHMARKS & DIRECT PLUCKER/RICCATI SPECTRAL STABILITY
+  Lam =   2: PASS (L=1 R=1 W=1 leaves=50)
+    sigma_c  in [0.268973, 0.269066] hex=[0x1.136deb95e5afep-2, 0x1.1385c67dfe32bp-2]
+    M_max    in [0.69647569, 0.69647578] hex=[0x1.6498763a14466p-1, 0x1.6498791f6283p-1]
+    M/sqrtL  in [0.492482, 0.492483]
+    w0(s_c)  in [0.844301, 0.844345] | w0_s in [-0.4291, -0.4249]
+    M_ss     in [-9.0317, -2.2491] | dM_max/dLam in [0.031107, 0.031173]
+    Plucker: sub(0.244) N<0=0 [PASS rk>=0.0377 mt>=0.0041] | sup(0.295) N<0=1 [PASS rk>=0.0428 mt>=0.0085]
+    Isolation(mid=0.269019): N<-0.002=0 [PASS rk>=0.0669 mt>=0.0065] | N<+0.002=1 [PASS rk>=0.0452 mt>=0.0040]
+
+ALL CERTIFICATIONS PASSED
+[4] PAIRED CONTROL + SABOTAGE TESTS (ALL 8 CONTROLS MUST PASS, ALL 8 SABOTAGES MUST REJECT)
+  Test 1 (claim 0 modes on super-crit Lam=10, s=0.250):  CTRL=PASS SAB=REJECTED (OK)
+  Test 2 (claim 1 mode  on sub-crit   Lam=20, s=0.178):  CTRL=PASS SAB=REJECTED (OK)
+  Test 3 (drop Riccati K1,K2,K3 tail  Lam=10, s=0.250):  CTRL=PASS SAB=REJECTED (OK)
+  Test 4 (shift wt bracket by +1e-3   Lam=5,  s=0.228):  CTRL=PASS SAB=REJECTED (OK)
+  Test 5 (break V12 symmetry by 1.05  Lam=10, s=0.250):  CTRL=PASS SAB=REJECTED (OK)
+  Test 6 (claim M_sig > 0 at sigR     Lam=20, s=0.183730): CTRL=PASS SAB=REJECTED (OK)
+  Test 7 (claim M_Lam < 0 on turning  Lam=10, s=0.224521): CTRL=PASS SAB=REJECTED (OK)
+  Test 8 (claim N_{<+0.002}=0 turning Lam=10, s=0.224521): CTRL=PASS SAB=REJECTED (OK)
+
+ALL CERTIFICATIONS PASSED

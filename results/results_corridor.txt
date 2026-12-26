@@ -1,0 +1,48 @@
+[2] CONTINUOUS 8-SLAB UNIFORM-RECTANGLE TURNING-CORRIDOR COVER [0.2670, 0.2740] x [0, 2] (SHARD 0/8)
+  slab[00] Lam=[ 0.00, 0.25] cor=[0.2670,0.2740]: PASS | leaves=200+400+1000 | inf(M_Lam)>=0.02455 sup(w0_s)<=-0.0552
+  SHARD 0 SUMMARY: slabs=1 total_leaves=1600 | inf(dM_max/dLam)>=0.02455 | sup(w0_s)<=-0.0552
+
+
+ALL CERTIFICATIONS PASSED
+[2] CONTINUOUS 8-SLAB UNIFORM-RECTANGLE TURNING-CORRIDOR COVER [0.2670, 0.2740] x [0, 2] (SHARD 1/8)
+  slab[01] Lam=[ 0.25, 0.50] cor=[0.2670,0.2740]: PASS | leaves=200+400+1000 | inf(M_Lam)>=0.02405 sup(w0_s)<=-0.0334
+  SHARD 1 SUMMARY: slabs=1 total_leaves=1600 | inf(dM_max/dLam)>=0.02405 | sup(w0_s)<=-0.0334
+
+
+ALL CERTIFICATIONS PASSED
+[2] CONTINUOUS 8-SLAB UNIFORM-RECTANGLE TURNING-CORRIDOR COVER [0.2670, 0.2740] x [0, 2] (SHARD 2/8)
+  slab[02] Lam=[ 0.50, 0.75] cor=[0.2670,0.2740]: PASS | leaves=200+400+1000 | inf(M_Lam)>=0.02339 sup(w0_s)<=-0.0094
+  SHARD 2 SUMMARY: slabs=1 total_leaves=1600 | inf(dM_max/dLam)>=0.02339 | sup(w0_s)<=-0.0094
+
+
+ALL CERTIFICATIONS PASSED
+[2] CONTINUOUS 8-SLAB UNIFORM-RECTANGLE TURNING-CORRIDOR COVER [0.2670, 0.2740] x [0, 2] (SHARD 3/8)
+  slab[03] Lam=[ 0.75, 1.00] cor=[0.2670,0.2740]: PASS | leaves=200+400+1200 | inf(M_Lam)>=0.02311 sup(w0_s)<=-5.678e-05
+  SHARD 3 SUMMARY: slabs=1 total_leaves=1800 | inf(dM_max/dLam)>=0.02311 | sup(w0_s)<=-5.678e-05
+
+
+ALL CERTIFICATIONS PASSED
+[2] CONTINUOUS 8-SLAB UNIFORM-RECTANGLE TURNING-CORRIDOR COVER [0.2670, 0.2740] x [0, 2] (SHARD 4/8)
+  slab[04] Lam=[ 1.00, 1.25] cor=[0.2670,0.2740]: PASS | leaves=200+338+1911 | inf(M_Lam)>=0.02304 sup(w0_s)<=-5.830e-05
+  SHARD 4 SUMMARY: slabs=1 total_leaves=2449 | inf(dM_max/dLam)>=0.02304 | sup(w0_s)<=-5.830e-05
+
+
+ALL CERTIFICATIONS PASSED
+[2] CONTINUOUS 8-SLAB UNIFORM-RECTANGLE TURNING-CORRIDOR COVER [0.2670, 0.2740] x [0, 2] (SHARD 5/8)
+  slab[05] Lam=[ 1.25, 1.50] cor=[0.2670,0.2740]: PASS | leaves=200+200+2000 | inf(M_Lam)>=0.02582 sup(w0_s)<=-0.1023
+  SHARD 5 SUMMARY: slabs=1 total_leaves=2400 | inf(dM_max/dLam)>=0.02582 | sup(w0_s)<=-0.1023
+
+
+ALL CERTIFICATIONS PASSED
+[2] CONTINUOUS 8-SLAB UNIFORM-RECTANGLE TURNING-CORRIDOR COVER [0.2670, 0.2740] x [0, 2] (SHARD 6/8)
+  slab[06] Lam=[ 1.50, 1.75] cor=[0.2670,0.2740]: PASS | leaves=200+200+2000 | inf(M_Lam)>=0.02535 sup(w0_s)<=-0.0826
+  SHARD 6 SUMMARY: slabs=1 total_leaves=2400 | inf(dM_max/dLam)>=0.02535 | sup(w0_s)<=-0.0826
+
+
+ALL CERTIFICATIONS PASSED
+[2] CONTINUOUS 8-SLAB UNIFORM-RECTANGLE TURNING-CORRIDOR COVER [0.2670, 0.2740] x [0, 2] (SHARD 7/8)
+  slab[07] Lam=[ 1.75, 2.00] cor=[0.2670,0.2740]: PASS | leaves=219+200+2000 | inf(M_Lam)>=0.02484 sup(w0_s)<=-0.0609
+  SHARD 7 SUMMARY: slabs=1 total_leaves=2419 | inf(dM_max/dLam)>=0.02484 | sup(w0_s)<=-0.0609
+
+
+ALL CERTIFICATIONS PASSED

@@ -1,0 +1,23 @@
+=== INDEPENDENT MPMATH (28-DIGIT) CROSS-CHECK ===
+
+[1] Benchmark Midpoints vs Certified C99 Enclosures
+  Lam=  0: PASS | M_mp=0.6330008729 (cert [0.63300079, 0.63300089]) | w0_mp=0.85304837 (in cert=True) | I_Lam=0.002452749
+    First Law check: dM/dLam=0.032153033 (in cert=True), w0*dN/dLam=0.029700269, I_Lam=0.0024527494, |res|=1.53e-8 [PASS]
+  Lam=  1: PASS | M_mp=0.6649998255 (cert [0.66499975, 0.66499985]) | w0_mp=0.84799202 (in cert=True) | I_Lam=0.002564672
+    First Law check: dM/dLam=0.031782254 (in cert=True), w0*dN/dLam=0.029217582, I_Lam=0.0025646723, |res|=1.56e-11 [PASS]
+  Lam=  2: PASS | M_mp=0.6964757555 (cert [0.69647569, 0.69647578]) | w0_mp=0.84432287 (in cert=True) | I_Lam=0.002622951
+    First Law check: dM/dLam=0.031138549 (in cert=True), w0*dN/dLam=0.028515598, I_Lam=0.0026229508, |res|=1.572e-11 [PASS]
+  Lam=  5: PASS | M_mp=0.7863368448 (cert [0.78633677, 0.78633687]) | w0_mp=0.83803039 (in cert=True) | I_Lam=0.002626482
+    First Law check: dM/dLam=0.028734843 (in cert=True), w0*dN/dLam=0.02610836, I_Lam=0.0026264823, |res|=1.31e-11 [PASS]
+  Lam= 10: PASS | M_mp=0.9206536221 (cert [0.92065348, 0.92065366]) | w0_mp=0.83373209 (in cert=True) | I_Lam=0.002459821
+    First Law check: dM/dLam=0.025154299 (in cert=True), w0*dN/dLam=0.022694478, I_Lam=0.0024598208, |res|=7.889e-12 [PASS]
+  Lam= 15: PASS | M_mp=1.039427289 (cert [1.0394271, 1.03942754]) | w0_mp=0.83179232 (in cert=True) | I_Lam=0.002279695
+  Lam= 20: PASS | M_mp=1.146615666 (cert [1.14661542, 1.1466159]) | w0_mp=0.83066429 (in cert=True) | I_Lam=0.002123948
+  Lam= 30: PASS | M_mp=1.336188106 (cert [1.33618714, 1.33619261]) | w0_mp=0.82935664 (in cert=True) | I_Lam=0.00188215
+  Lam= 50: PASS | M_mp=1.65221392 (cert [1.65221218, 1.65222215]) | w0_mp=0.82807084 (in cert=True) | I_Lam=0.001570196
+  Lam=100: PASS | M_mp=2.257240207 (cert [2.25721319, 2.25733803]) | w0_mp=0.82680911 (in cert=True) | I_Lam=0.00118311
+
+[2] Strong-Coupling CSW TOV Limit (rho_bar = 3*p_bar + 2*sqrt(2*p_bar))
+  p_bar_c = 0.437454243, M_max_TOV / sqrt(Lam) = 0.2175334895 [PASS]
+
+ALL MPMATH CROSS-CHECKS PASSED

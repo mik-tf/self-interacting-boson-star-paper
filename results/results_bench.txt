@@ -1,0 +1,92 @@
+==========================================================================
+CSW 4D SELF-INTERACTING BOSON STAR TURNING-CURVE & SPECTRAL CERTIFIER
+Strict IEEE-754 binary64 MXCSR directed rounding | Zero-libm / Zero-FMA
+==========================================================================
+
+[1] HIGH-PRECISION BENCHMARKS & DIRECT PLUCKER/RICCATI SPECTRAL STABILITY
+  Lam =   0: PASS (L=1 R=1 W=1 leaves=30)
+    sigma_c  in [0.271012, 0.271105] hex=[0x1.15846e8f29d4p-2, 0x1.159c49774256dp-2]
+    M_max    in [0.63300079, 0.63300089] hex=[0x1.4418ae08961c2p-1, 0x1.4418b12c9734dp-1]
+    w0(s_c)  in [0.853027, 0.853070] | w0_s in [-0.4062, -0.4019]
+    M_ss     in [-6.4334, -1.2995] | dM_max/dLam in [0.032116, 0.032196]
+    Plucker: sub(0.246) N<0=0 [PASS rk>=0.0369 mt>=0.0032] | sup(0.297) N<0=1 [PASS rk>=0.0476 mt>=0.0070]
+    Isolation(mid=0.271058): N<-0.002=0 [PASS rk>=0.0643 mt>=0.0052] | N<+0.002=1 [PASS rk>=0.0408 mt>=0.0027]
+  Lam =   1: PASS (L=1 R=1 W=1 leaves=45)
+    sigma_c  in [0.271571, 0.271664] hex=[0x1.1616f86a09891p-2, 0x1.162ed352220bep-2]
+    M_max    in [0.66499975, 0.66499985] hex=[0x1.547ad930537a8p-1, 0x1.547adbf0604ap-1]
+    M/sqrtL  in [0.664999, 0.665000]
+    w0(s_c)  in [0.847971, 0.848013] | w0_s in [-0.4169, -0.4131]
+    M_ss     in [-7.2611, -2.0970] | dM_max/dLam in [0.031750, 0.031817]
+    Plucker: sub(0.246) N<0=0 [PASS rk>=0.0377 mt>=0.0038] | sup(0.297) N<0=1 [PASS rk>=0.0456 mt>=0.0078]
+    Isolation(mid=0.271617): N<-0.002=0 [PASS rk>=0.0662 mt>=0.0060] | N<+0.002=1 [PASS rk>=0.0439 mt>=0.0036]
+  Lam =   2: PASS (L=1 R=1 W=1 leaves=50)
+    sigma_c  in [0.268973, 0.269066] hex=[0x1.136deb95e5afep-2, 0x1.1385c67dfe32bp-2]
+    M_max    in [0.69647569, 0.69647578] hex=[0x1.6498763a14466p-1, 0x1.6498791f6283p-1]
+    M/sqrtL  in [0.492482, 0.492483]
+    w0(s_c)  in [0.844301, 0.844345] | w0_s in [-0.4291, -0.4249]
+    M_ss     in [-9.0317, -2.2491] | dM_max/dLam in [0.031107, 0.031173]
+    Plucker: sub(0.244) N<0=0 [PASS rk>=0.0377 mt>=0.0041] | sup(0.295) N<0=1 [PASS rk>=0.0428 mt>=0.0085]
+    Isolation(mid=0.269019): N<-0.002=0 [PASS rk>=0.0669 mt>=0.0065] | N<+0.002=1 [PASS rk>=0.0452 mt>=0.0040]
+  Lam =   5: PASS (L=1 R=1 W=1 leaves=90)
+    sigma_c  in [0.253198, 0.253281] hex=[0x1.0346994185058p-2, 0x1.035bd512ec6bep-2]
+    M_max    in [0.78633677, 0.78633687] hex=[0x1.929abbbe9486ap-1, 0x1.929abed4b012ep-1]
+    M/sqrtL  in [0.351660, 0.351661]
+    w0(s_c)  in [0.838010, 0.838051] | w0_s in [-0.4681, -0.4638]
+    M_ss     in [-13.5858, -5.4350] | dM_max/dLam in [0.028703, 0.028770]
+    Plucker: sub(0.228) N<0=0 [PASS rk>=0.0337 mt>=0.0036] | sup(0.279) N<0=1 [PASS rk>=0.0344 mt>=0.0090]
+    Isolation(mid=0.253239): N<-0.002=0 [PASS rk>=0.0648 mt>=0.0068] | N<+0.002=1 [PASS rk>=0.0429 mt>=0.0033]
+  Lam =  10: PASS (L=1 R=1 W=1 leaves=180)
+    sigma_c  in [0.224480, 0.224563] hex=[0x1.cbbcb1cc96462p-3, 0x1.cbe7296f6512cp-3]
+    M_max    in [0.92065348, 0.92065366] hex=[0x1.d75fe4aecc4d6p-1, 0x1.d75fea9f9f74bp-1]
+    M/sqrtL  in [0.291136, 0.291137]
+    w0(s_c)  in [0.833709, 0.833755] | w0_s in [-0.5337, -0.5276]
+    M_ss     in [-25.4224, -10.5180] | dM_max/dLam in [0.025120, 0.025192]
+    Plucker: sub(0.199) N<0=0 [PASS rk>=0.0204 mt>=0.0010] | sup(0.250) N<0=1 [PASS rk>=0.0198 mt>=0.0076]
+    Isolation(mid=0.224521): N<-0.002=0 [PASS rk>=0.0596 mt>=0.0064] | N<+0.002=1 [PASS rk>=0.0364 mt>=0.0004]
+  Lam =  15: PASS (L=1 R=1 W=1 leaves=200)
+    sigma_c  in [0.201467, 0.201550] hex=[0x1.9c9b413986338p-3, 0x1.9cc5b8dc55002p-3]
+    M_max    in [1.03942710, 1.03942754] hex=[0x1.0a17e515bbd54p+0, 0x1.0a17ec3828fcep+0]
+    M/sqrtL  in [0.268378, 0.268380]
+    w0(s_c)  in [0.831767, 0.831818] | w0_s in [-0.5964, -0.5847]
+    M_ss     in [-52.0106, -3.7272] | dM_max/dLam in [0.022446, 0.022530]
+    Plucker: sub(0.176) N<0=0 [PASS rk>=0.0283 mt>=0.0003] | sup(0.227) N<0=1 [PASS rk>=0.0100 mt>=0.0049]
+    Isolation(mid=0.201508): N<-0.002=0 [PASS rk>=0.0336 mt>=0.0074] | N<+0.002=1 [PASS rk>=0.0135 mt>=0.0008]
+  Lam =  20: PASS (L=1 R=1 W=1 leaves=320)
+    sigma_c  in [0.183648, 0.183731] hex=[0x1.781cf7878b7a1p-3, 0x1.78476f2a5a46bp-3]
+    M_max    in [1.14661542, 1.14661590] hex=[0x1.258896bafd40ep+0, 0x1.25889e9f370f2p+0]
+    M/sqrtL  in [0.256391, 0.256392]
+    w0(s_c)  in [0.830637, 0.830692] | w0_s in [-0.6523, -0.6387]
+    M_ss     in [-72.8762, -6.6426] | dM_max/dLam in [0.020432, 0.020524]
+    Plucker: sub(0.178) N<0=0 [PASS rk>=0.0215 mt>=0.0006] | sup(0.209) N<0=1 [PASS rk>=0.0446 mt>=0.0029]
+  Lam =  30: PASS (L=1 R=1 W=1 leaves=70)
+    sigma_c  in [0.158155, 0.158288] hex=[0x1.43e74afd54541p-3, 0x1.442bf9830e3cfp-3]
+    M_max    in [1.33618714, 1.33619261] hex=[0x1.56105c58e2482p+0, 0x1.5610b80400fdcp+0]
+    M/sqrtL  in [0.243953, 0.243955]
+    w0(s_c)  in [0.829302, 0.829411] | w0_s in [-0.8696, -0.6164]
+    dM_max/dLam in [0.017487, 0.017797]
+  Lam =  50: PASS (L=1 R=1 W=1 leaves=140)
+    sigma_c  in [0.127979, 0.128112] hex=[0x1.061a60d4562ep-3, 0x1.065f0f5a1016ep-3]
+    M_max    in [1.65221218, 1.65222215] hex=[0x1.a6f760b86dbc2p+0, 0x1.a6f807ca7f2f9p+0]
+    M/sqrtL  in [0.233658, 0.233660]
+    w0(s_c)  in [0.828007, 0.828134] | w0_s in [-1.3538, -0.4586]
+    dM_max/dLam in [0.013938, 0.014664]
+  Lam = 100: PASS (L=1 R=1 W=1 leaves=1000)
+    sigma_c  in [0.093405, 0.093758] hex=[0x1.7e974a3400b88p-4, 0x1.8007570c564fbp-4]
+    M_max    in [2.25721319, 2.25733803] hex=[0x1.20ec5ca33ad3cp+1, 0x1.20f073cdc91e7p+1]
+    M/sqrtL  in [0.225721, 0.225734]
+    w0(s_c)  in [0.826579, 0.827037] | w0_s(mid) in [-1.2282, -1.2186] [PASS]
+    dM_max/dLam in [0.006720, 0.014270]
+  Certified non-monotonicity sigma_c(1) > sigma_c(0): PASS (0.271571 > 0.271105)
+  Certified non-monotonicity sigma_c(2) < sigma_c(1): PASS (0.269066 < 0.271571)
+
+[4] PAIRED CONTROL + SABOTAGE TESTS (ALL 8 CONTROLS MUST PASS, ALL 8 SABOTAGES MUST REJECT)
+  Test 1 (claim 0 modes on super-crit Lam=10, s=0.250):  CTRL=PASS SAB=REJECTED (OK)
+  Test 2 (claim 1 mode  on sub-crit   Lam=20, s=0.178):  CTRL=PASS SAB=REJECTED (OK)
+  Test 3 (drop Riccati K1,K2,K3 tail  Lam=10, s=0.250):  CTRL=PASS SAB=REJECTED (OK)
+  Test 4 (shift wt bracket by +1e-3   Lam=5,  s=0.228):  CTRL=PASS SAB=REJECTED (OK)
+  Test 5 (break V12 symmetry by 1.05  Lam=10, s=0.250):  CTRL=PASS SAB=REJECTED (OK)
+  Test 6 (claim M_sig > 0 at sigR     Lam=20, s=0.183730): CTRL=PASS SAB=REJECTED (OK)
+  Test 7 (claim M_Lam < 0 on turning  Lam=10, s=0.224521): CTRL=PASS SAB=REJECTED (OK)
+  Test 8 (claim N_{<+0.002}=0 turning Lam=10, s=0.224521): CTRL=PASS SAB=REJECTED (OK)
+
+ALL CERTIFICATIONS PASSED

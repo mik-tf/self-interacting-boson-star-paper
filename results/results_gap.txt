@@ -1,0 +1,72 @@
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 0/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 0/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=24,Mpp=0) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 0/12): PASS | ep=1 | L(Mp=40,Mpp=0) R(Mp=13,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 0/12): PASS | ep=1 | L(Mp=31,Mpp=0) R(Mp=24,Mpp=32) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 1/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 1/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=24,Mpp=0) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 1/12): PASS | ep=1 | L(Mp=40,Mpp=0) R(Mp=8,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 1/12): PASS | ep=1 | L(Mp=40,Mpp=0) R(Mp=24,Mpp=32) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 2/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 2/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=24,Mpp=0) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 2/12): PASS | ep=1 | L(Mp=53,Mpp=0) R(Mp=8,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 2/12): PASS | ep=1 | L(Mp=15,Mpp=25) R(Mp=24,Mpp=32) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 3/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 3/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=24,Mpp=0) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 3/12): PASS | ep=1 | L(Mp=47,Mpp=9) R(Mp=8,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 3/12): PASS | ep=1 | L(Mp=8,Mpp=32) R(Mp=24,Mpp=32) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 4/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 4/12): PASS | ep=1 | L(Mp=29,Mpp=4) R(Mp=24,Mpp=0) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 4/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=8,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 4/12): PASS | ep=1 | L(Mp=8,Mpp=32) R(Mp=28,Mpp=28) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 5/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 5/12): PASS | ep=1 | L(Mp=32,Mpp=0) R(Mp=24,Mpp=32) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 5/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=8,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 5/12): PASS | ep=1 | L(Mp=8,Mpp=32) R(Mp=56,Mpp=0) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 6/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 6/12): PASS | ep=1 | L(Mp=32,Mpp=0) R(Mp=24,Mpp=32) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 6/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=8,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 6/12): PASS | ep=1 | L(Mp=8,Mpp=32) R(Mp=46,Mpp=0) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 7/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 7/12): PASS | ep=1 | L(Mp=32,Mpp=0) R(Mp=24,Mpp=32) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 7/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=10,Mpp=30) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 7/12): PASS | ep=1 | L(Mp=8,Mpp=32) R(Mp=40,Mpp=0) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 8/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 8/12): PASS | ep=1 | L(Mp=32,Mpp=0) R(Mp=24,Mpp=32) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 8/12): PASS | ep=1 | L(Mp=24,Mpp=32) R(Mp=40,Mpp=0) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 8/12): PASS | ep=1 | L(Mp=8,Mpp=0) R(Mp=40,Mpp=32) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 9/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 9/12): PASS | ep=1 | L(Mp=32,Mpp=0) R(Mp=20,Mpp=32) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 9/12): PASS | ep=1 | L(Mp=24,Mpp=24) R(Mp=26,Mpp=0) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 9/12): PASS | ep=1 | L(Mp=15,Mpp=0) R(Mp=34,Mpp=32) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 10/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 10/12): PASS | ep=1 | L(Mp=32,Mpp=0) R(Mp=8,Mpp=32) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 10/12): PASS | ep=1 | L(Mp=25,Mpp=0) R(Mp=16,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 10/12): PASS | ep=1 | L(Mp=16,Mpp=0) R(Mp=24,Mpp=32) fails=0
+
+ALL CERTIFICATIONS PASSED
+[3] GAP-CLOSURE MAXIMISER UNIQUENESS ON [0.2670, 0.2740] (SHARD 11/12)
+  gap Lam=0 [0.2670,0.271013] U [0.271104,0.2740] (shard 11/12): PASS | ep=1 | L(Mp=25,Mpp=14) R(Mp=10,Mpp=28) fails=0
+  gap Lam=1 [0.2670,0.271572] U [0.271663,0.2740] (shard 11/12): PASS | ep=1 | L(Mp=32,Mpp=0) R(Mp=16,Mpp=32) fails=0
+  gap Lam=2 [0.2670,0.268974] U [0.269065,0.2740] (shard 11/12): PASS | ep=1 | L(Mp=16,Mpp=0) R(Mp=24,Mpp=32) fails=0
+
+ALL CERTIFICATIONS PASSED

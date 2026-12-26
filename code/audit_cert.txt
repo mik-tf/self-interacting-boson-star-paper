@@ -1,0 +1,75 @@
+=== CERTIFICATION AUDIT REPORT: 4D CSW SELF-INTERACTING BOSON STARS ===
+Date: 2026-12-25
+Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 (x86_64)
+Flags: -std=c99 -Wall -Wextra -Werror -ffp-contract=off -frounding-math -fno-fast-math -mno-fma -mno-80387 -fno-builtin -lm
+
+[1] Machine-Code & Symbol Audit (objdump -d / nm -u)
+  csw_turning_O0: FMA=0 hwsqrt=0 x87=0 bad_math_sym=0 (libm: fesetround only) [PASS]
+  csw_turning_O2: FMA=0 hwsqrt=0 x87=0 bad_math_sym=0 (libm: fesetround only) [PASS]
+
+[2] Symbolic CAS Verification (SymPy)
+  code/derive_csw_identities.py -> results/derive_csw_identities.txt
+  Result: 86/86 identities verified with exact symbolic zero residual [PASS]
+
+[3] -O0 == -O2 Byte-Identity Verification
+  code/replay.sh spot -> results/results_spot.txt
+    Lam in {0, 1, 2} (turning enclosures, concavity, Plucker+Riccati, isolation)
+    plus all 8 paired control+sabotage tests:
+    cmp spot_O0.txt spot_O2.txt = 0 (byte-identical) [PASS]
+  Extended -O0 vs -O2 benchmark & gap verification across x86_64 hosts:
+    Lam =  0 (--bench-idx 0): byte-identical to results/results_bench.txt [PASS]
+    Lam =  1 (--bench-idx 1): byte-identical to results/results_bench.txt [PASS]
+    Lam =  2 (--bench-idx 2): byte-identical to results/results_bench.txt [PASS]
+    Lam =  5 (--bench-idx 3): byte-identical to results/results_bench.txt [PASS]
+    Lam = 10 (--bench-idx 4): byte-identical to results/results_bench.txt [PASS]
+    Lam = 15 (--bench-idx 5): byte-identical to results/results_bench.txt [PASS]
+    Lam = 20 (--bench-idx 6): byte-identical to results/results_bench.txt [PASS]
+    Lam = 30 (--bench-idx 7): byte-identical to results/results_bench.txt [PASS]
+    Lam = 50 (--bench-idx 8): byte-identical to results/results_bench.txt [PASS]
+    M1 gap-closure shard 0/12 (--only-gap --shard 0 12): cmp gap_O0_s0.txt gap_O2_s0.txt = 0 [PASS]
+
+[4] Full -O2 Benchmark, Spectral, and Paired Sabotage Suite
+  results/results_bench.txt:
+    10/10 benchmarks PASS (Lam in {0, 1, 2, 5, 10, 15, 20, 30, 50, 100})
+    7/7 sub-critical Plucker+Riccati N<0=0 PASS (Lam <= 20)
+    7/7 super-critical Plucker+Riccati N<0=1 PASS (Lam <= 20)
+    6/6 turning-point isolation N<-0.002=0, N<+0.002=1 PASS (Lam <= 15)
+    Outward-rounded non-monotonicity:
+      sigma_c(0) <= 0.271105 < 0.271571 <= sigma_c(1) [PASS]
+      sigma_c(2) <= 0.269066 < 0.271571 <= sigma_c(1) [PASS]
+    8/8 paired production control+sabotage tests (CTRL=PASS, SAB=REJECTED) [PASS]
+
+[5] Zero-Gap 8-Slab Uniform-Rectangle Corridor Cover R = [0.2670, 0.2740] x [0, 2]
+  results/results_corridor.txt:
+    8/8 slabs PASS (16,268 total certified leaves)
+    Outward-rounded global lower bound: inf_{R} M_Lam >= 0.02304 > 0
+    Global frequency slope: w0_s < 0 on every leaf
+    Cross-host -O2 byte-identity on slab 0 (distinct x86_64 CPUs): cmp = 0 [PASS]
+
+[6] M1 Gap-Closure Maximiser Uniqueness on [0.2670, 0.2740] at Lam in {0, 1, 2}
+  results/results_gap.txt:
+    12/12 shards PASS (3,061 total leaves: 962 at Lam=0, 1,061 at Lam=1, 1,038 at Lam=2; 0 failures)
+    Certifies M_sig > 0 on [0.2670, sigma_L(Lam)] and M_sig < 0 on [sigma_R(Lam), 0.2740] [PASS]
+
+[7] Independent Arbitrary-Precision mpmath Cross-Check (28 digits)
+  code/mpmath_crosscheck.py -> results/mpmath_crosscheck.txt
+    10/10 benchmark midpoints M_mp and w0_mp consistent with C99 enclosures [PASS]
+    5/5 First Law finite-difference balances |dM/dLam - (w0*dN/dLam + I_Lam)| <= 1.6e-8 [PASS]
+    Strong-coupling CSW TOV limit M_max_TOV / sqrt(Lam) = 0.2175334895 [PASS]
+
+[8] Residual-Risk Upgrades 1-3 Audit
+  results/residual_risk_audit_2026-12-25.txt:
+    Upgrade 1: 0 unguarded float printf calls; 29/29 exact hex intervals & 141 published endpoints verified at 50 digits (0 inward slips) [PASS]
+    Upgrade 2: 8/8 paired production control+sabotage verified (-O0 == -O2) [PASS]
+    Upgrade 3: 1,260 adversarial boundary-hypothesis points across Theorems 1.1-1.3 & Lemmas 2.1-4.1, 0 failures [PASS]
+
+ALL AUDIT CHECKS PASSED
+
+[9] Verified SHA-256 Digests
+  results_spot.txt (-O0 == -O2):            0c0baa7be97bc6f61f26a268ee3c12d090f250be9439d270b3babb6fc17c4fc0
+  results_bench.txt (-O2):                  c7adc3b488c50dd6492c7ec6d49c2ffa643f7fbfbbded29c68aa8570cbdbe3e4
+  results_corridor.txt (-O2):               317d8d5485d72bd416677343536cb7ec71bf23f951abb63405df08e5e3ee7367
+  results_gap.txt (-O2):                    575c253daed8d5cc10106e2afc90226ec578b973ac9106e341b6981d8179c86c
+  derive_csw_identities.txt:                da6bf8c736215debd7488d433ed01bf176154dacf17634f482e95912b3ff5dbe
+  mpmath_crosscheck.txt:                    1af02ea13b8fda630e39a0c918d62bba3819cf46ec24a70c79f9b3974c07512b
+  residual_risk_audit_2026-12-25.txt:       f61b4c3578166690cce6c424d1bb108bda6138860df7eb9477c23d396e34d34a

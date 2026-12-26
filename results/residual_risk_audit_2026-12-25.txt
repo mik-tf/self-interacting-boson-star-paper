@@ -1,0 +1,51 @@
+==========================================================================
+RESIDUAL-RISK AUDIT (UPGRADES 1, 2, 3): 4D CSW SELF-INTERACTING BOSON STARS
+Date: 2026-12-25
+Paper: self-interacting-boson-star-turning-stability
+==========================================================================
+
+[UPGRADE 1] OUTWARD FESETROUND PRINTING & 50-DIGIT PUBLISHED ENDPOINT AUDIT
+  1a. Static printf/fprintf float-format audit: unguarded_calls=0 [PASS]
+      All floating-point bounds route through print_lo(FE_DOWNWARD), print_hi(FE_UPWARD), print_iv, or print_iv_hex(%a).
+      print_near(FE_TONEAREST) used strictly for exact rational labels (sub/sup anchors, slab endpoints).
+  1b. Exact binary64 hex -> decimal outward audit (results_bench.txt): 29/29 intervals checked, 0 inward slips [PASS]
+  1c. Published endpoint audit (Tables 1-5, Theorems 1.1-1.3, Abstract, intro.md): 141 endpoints verified at 50-digit precision, 0 inward slips [PASS]
+
+[UPGRADE 2] PAIRED CONTROL + SABOTAGE SUITE AUDIT
+  Paired production tests verified: 8/8 CTRL=PASS, 8/8 SAB=REJECTED (OK), -O0 == -O2 byte-identical: PASS
+    Test 1: claim 0 modes on super-crit Lam=10, s=0.250 -> CTRL=PASS, SAB=REJECTED (OK)
+    Test 2: claim 1 mode  on sub-crit   Lam=20, s=0.178 -> CTRL=PASS, SAB=REJECTED (OK)
+    Test 3: drop Riccati K1,K2,K3 tail  Lam=10, s=0.250 -> CTRL=PASS, SAB=REJECTED (OK)
+    Test 4: shift wt bracket by +1e-3   Lam=5,  s=0.228 -> CTRL=PASS, SAB=REJECTED (OK)
+    Test 5: break V12 symmetry by 1.05  Lam=10, s=0.250 -> CTRL=PASS, SAB=REJECTED (OK)
+    Test 6: claim M_sig > 0 at sigR     Lam=20, s=0.183730 -> CTRL=PASS, SAB=REJECTED (OK)
+    Test 7: claim M_Lam < 0 on turning  Lam=10, s=0.224521 -> CTRL=PASS, SAB=REJECTED (OK)
+    Test 8: claim N_{<+0.002}=0 turning Lam=10, s=0.224521 -> CTRL=PASS, SAB=REJECTED (OK)
+
+[UPGRADE 3] ADVERSARIAL BOUNDARY-HYPOTHESIS SCAN (>= 1,200 POINTS)
+  Group A (Thm 1.1 & Lem 2.1: corridor walls, 9 slab junctions, interior turning curve, First Law):
+    points=240, fails=0 [PASS]
+    inf(M_sig, Lwall)=1.16613e-02 > 0 | sup(M_sig, Rwall)=-9.27388e-03 < 0
+    inf(M_Lam)=0.031021 >= 0.02304 | sup(w0_s)=-0.40120 < 0 | min_secant(M_max)=0.031171 >= 0.02304
+    max |dM/dLam - (w0*dN/dLam + I_Lam)| = 6.185e-10
+  Group B (Thm 1.1(3) & Thm 1.2: gap-closure edges, 10 benchmark windows, concavity, non-monotonicity peak):
+    points=260, fails=0 [PASS]
+    Smooth non-monotonicity peak located at Lam ~= 0.641, sigma_c_peak ~= 0.271862 > sigma_c(0) ~= 0.271058
+  Group C (Lem 2.2: exterior Riccati funnel fences & tail bootstrap across 20 profiles x 15 radii):
+    points=300, fails=0 [PASS]
+    min(rho_-' - RHS_hi)=1.6144e-02 > 0 | min(RHS_lo - rho_+')=1.5651e-02 > 0
+  Group D (Thm 1.3 & Lems 3.1, 3.2, 4.1: essential spectrum, Newtonian eps->0, Plucker shifts, Wronskian crossing):
+    points=460 (D1=200, D2=180, D3=80), fails=0 [PASS]
+    max essential-spectrum det residual = 5.835e-32 | max origin |dV| = 1.855e+01 | max tail ratio = 3.267
+    Newtonian eps->0: max CARE residual = 9.184e-41 | max |dc(1e-6)| = 0.0003 | max slope rel err (+3*Lam*eps*f^2) = 1.2e-5
+    NOTE (Boundary-scan catch & fix): Group D2 caught and fixed an inaccurate 'K_inf > 0' (positive-definite) wording
+      in Theorem 1.3(1) and Lemma 3.2: det(K_inf) = -0.25*kap_hat^4 < 0 (symmetric indefinite), while the closed-loop
+      matrix A_inf - B_inf*K_inf has repeated Hurwitz eigenvalue -kap_hat < 0 (unique stabilizing CARE solution).
+    Plucker+Wronskian: 70/70 shift counts exact, 10/10 transverse crossings (N=0 -> N=1), max quadric drift = 3.588e-07
+
+==========================================================================
+SUMMARY: Upgrade 1 PASS (141 published endpoints + 29 hex intervals, 0 inward slips)
+         Upgrade 2 PASS (8/8 paired production control+sabotage, -O0 == -O2)
+         Upgrade 3 PASS (1260 adversarial boundary-hypothesis points, 0 failures, 10.2s)
+ALL RESIDUAL-RISK UPGRADES PASSED
+==========================================================================
