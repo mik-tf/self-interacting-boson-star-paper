@@ -29,7 +29,7 @@ Michaël Perreault, ORCID 0009-0003-0017-7658, Independent researcher.
 
 **Keywords.** self-interacting boson stars, Colpi-Shapiro-Wasserman model, First Law, turning curve, radial stability, computer-assisted proof.
 
-*Version 1.0, 2026-12-26. Preprint. CC BY 4.0.*
+*Version 1.0.1, 2026-12-26. DOI: [10.5281/zenodo.25661451](https://doi.org/10.5281/zenodo.25661451). Preprint. CC BY 4.0.*
 
 # From mini-boson stars to self-interacting stars {#sec.intro}
 

@@ -32,7 +32,7 @@ Michaël Perreault, ORCID 0009-0003-0017-7658, Independent researcher.
 
 **Keywords.** self-interacting boson stars, Colpi-Shapiro-Wasserman model, Einstein-Klein-Gordon equations, First Law, turning curve, radial stability, Sturm-Liouville Morse index, computer-assisted proof.
 
-*Version 1.0, 2026-12-26. Preprint. CC BY 4.0.*
+*Version 1.0.1, 2026-12-26. DOI: [10.5281/zenodo.25661451](https://doi.org/10.5281/zenodo.25661451). Preprint. CC BY 4.0.*
 
 # Introduction {#sec.intro}
 
@@ -465,7 +465,7 @@ Three scope boundaries apply to these results. First, Theorems 1.1, 1.2, and 1.3
 
 # Code and data {#sec.code}
 
-The code and data are archived at https://github.com/mik-tf/self-interacting-boson-star-paper; the archived DOI is added in version 1.0.1.
+The code and data are archived at https://github.com/mik-tf/self-interacting-boson-star-paper (DOI: 10.5281/zenodo.25661451).
 
 The symbolic derivation script, C99 interval certifier, certified outputs, and figure generators accompany this manuscript in the `code/`, `results/`, and `figures/` directories. Verification rests on symbolic algebra, strict IEEE-754 binary64 C99 interval arithmetic with outward-rounded decimal printing, and paired control/sabotage checks.
 

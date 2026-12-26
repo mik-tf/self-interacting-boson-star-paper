@@ -2,9 +2,11 @@
 
 Michaël Perreault (ORCID 0009-0003-0017-7658), Independent researcher
 
-Version 1.0, 2026-12-26.
+Version 1.0.1, 2026-12-26.
 
-(DOI to be added)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25661451.svg)](https://doi.org/10.5281/zenodo.25661451)
+
+(DOI: [10.5281/zenodo.25661451](https://doi.org/10.5281/zenodo.25661451))
 
 A computer-assisted proof for the two-parameter ground-state family of four-dimensional spherically symmetric Colpi-Shapiro-Wasserman (CSW) self-interacting boson stars with potential `U(phi) = phi^2 + (1/2) Lambda phi^4` (`Lambda >= 0`, `sigma_0 > 0`).
 
