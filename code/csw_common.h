@@ -46,6 +46,22 @@ static __attribute__((noinline)) void set_round_near(void) {
     set_mxcsr(m);
 }
 
+static __attribute__((noinline)) void check_mxcsr_ieee(void) {
+    unsigned int m = get_mxcsr();
+    /* Bit 15 = FTZ (0x8000), Bit 6 = DAZ (0x0040): both must be clear for strict IEEE-754. */
+    if ((m & 0x8040u) != 0u) {
+        fprintf(stderr, "FATAL: non-IEEE MXCSR FTZ/DAZ bits set (0x%08x)\n", m);
+        exit(2);
+    }
+}
+
+static __attribute__((noinline)) void require_fesetround(int mode) {
+    if (fesetround(mode) != 0) {
+        fprintf(stderr, "FATAL: fesetround(%d) failed\n", mode);
+        exit(2);
+    }
+}
+
 static int g_bad = 0;
 
 /* ==================== Directed-Rounding Interval Arithmetic ==================== */
@@ -183,22 +199,22 @@ static I isqrt(I a) {
  * reads the x87 control word set by fesetround, not MXCSR alone). Restores both
  * fesetround(FE_UPWARD) and MXCSR RC=+inf before returning. */
 static __attribute__((noinline)) void print_lo(const char *fmt, double x) {
-    fesetround(FE_DOWNWARD);
+    require_fesetround(FE_DOWNWARD);
     printf(fmt, x);
-    fesetround(FE_UPWARD);
+    require_fesetround(FE_UPWARD);
     set_round_up();
 }
 
 static __attribute__((noinline)) void print_hi(const char *fmt, double x) {
-    fesetround(FE_UPWARD);
+    require_fesetround(FE_UPWARD);
     printf(fmt, x);
     set_round_up();
 }
 
 static __attribute__((noinline)) void print_near(const char *fmt, double x) {
-    fesetround(FE_TONEAREST);
+    require_fesetround(FE_TONEAREST);
     printf(fmt, x);
-    fesetround(FE_UPWARD);
+    require_fesetround(FE_UPWARD);
     set_round_up();
 }
 
@@ -1746,8 +1762,10 @@ static __attribute__((noinline)) int full_step_aff(I r, double h, I wt_iv, I Lam
         for (i = 0; i < NBG; i++) bgD[i] = dpt(ihull(B_bg[i], B_bg_pt[i]), bg_diff[i]);
         puls_coeffs_diff(rI, dpt(wt_iv, dwt), dpt(Lam_iv, dLam), bgD, lam_shift, &qD, &m11D, &v12D, &m22D);
         I dq = qD.d, dm11 = m11D.d, dv12 = v12D.d, dm22 = m22D.d, dv12_2 = iscale(dv12, sab_v12_scale);
-        I p_pt[NPLK], dL[MAXN][MAXN];
-        for (i = 0; i < NPLK; i++) p_pt[i] = teval(&yt[5 + i], PDEG - 1, tI);
+        I p_pt[NPLK], dL[MAXN][MAXN], tIp_f = ipt(1.0);
+        for (i = 0; i < PDEG; i++) tIp_f = imul(tIp_f, tI);
+        for (i = 0; i < NPLK; i++)
+            p_pt[i] = iadd(teval(&yt[5 + i], PDEG - 1, tI), imul(yrem[5 + i].c[PDEG], tIp_f));
         for (i = 0; i < 5; i++) for (j = 0; j < 5; j++) dL[i][j] = ipt(0.0);
         dL[1][0] = dv12;       dL[1][2] = ineg(dq);         dL[1][3] = ineg(dq);
         dL[2][0] = dm22;       dL[2][1] = iscale(dq, 2.0);
@@ -2306,6 +2324,7 @@ static int certify_star_modes_sh(I sigma0, I Lam_iv, double wt_lo, double wt_hi,
     double r_cross_lo = 0.0, r_cross_hi = 0.0;
 
     g_bad = 0;
+    if (mc) memset(mc, 0, sizeof(*mc));
     if (!certify_background_and_tail(sigma0, Lam_iv, wt_lo, wt_hi, R_star, &mc->tc, bg_at_R)) return 0;
     if (!certify_bg_origin(r0, sigma0, wt_iv, Lam_iv, &bg_orig, y_full)) return 0;
     if (!certify_puls_origin(r0, wt_iv, Lam_iv, &bg_orig, lam_shift, y_full)) return 0;
@@ -3465,6 +3484,8 @@ static __attribute__((noinline)) int certify_box2d_mvt(I sigma_iv, I Lam_iv,
     int nslots = full_j2 ? 7 : 4;
 
     g_bad = 0;
+    for (s = 0; s < 4; s++) y[s] = jpt(ipt(0.0));
+    if (out) memset(out, 0, sizeof(*out));
     if (!init_mvt_slots(r0, sigma_iv, Lam_iv, wt_mid, s_sig, s_lam, dw_iv, full_j2, slot)) return 0;
     for (r_cur = r_start; r_cur < R_star - 1e-12; ) {
         double h = step_size_at(r_cur);
@@ -3745,8 +3766,10 @@ static __attribute__((noinline)) int full_step_mvt_aff(I r, double h, I s_iv, I 
         for (i = 0; i < NBG; i++) bgD[i] = dpt(ihull(B_bg[i], B_bg_pt[i]), bg_diff[i]);
         puls_coeffs_diff(rI, dpt(wt_iv, dwt), dpt(Lam_iv, dLam), bgD, lam_shift, &qD, &m11D, &v12D, &m22D);
         I dq = qD.d, dm11 = m11D.d, dv12 = v12D.d, dm22 = m22D.d;
-        I p_pt[NPLK], dL[MAXN][MAXN];
-        for (i = 0; i < NPLK; i++) p_pt[i] = teval(&yt[5 + i], PDEG - 1, tI);
+        I p_pt[NPLK], dL[MAXN][MAXN], tIp_f = ipt(1.0);
+        for (i = 0; i < PDEG; i++) tIp_f = imul(tIp_f, tI);
+        for (i = 0; i < NPLK; i++)
+            p_pt[i] = iadd(teval(&yt[5 + i], PDEG - 1, tI), imul(yrem[5 + i].c[PDEG], tIp_f));
         for (i = 0; i < 5; i++) for (j = 0; j < 5; j++) dL[i][j] = ipt(0.0);
         dL[1][0] = dv12;       dL[1][2] = ineg(dq);        dL[1][3] = ineg(dq);
         dL[2][0] = dm22;       dL[2][1] = iscale(dq, 2.0);
@@ -3802,6 +3825,7 @@ static __attribute__((noinline)) int certify_star_modes_mvt_sh(I sigma_iv, I Lam
     double r_cross_lo = 0.0, r_cross_hi = 0.0;
 
     g_bad = 0;
+    if (mc) memset(mc, 0, sizeof(*mc));
     if (!certify_bg_origin(r0, sigma_iv, wt_iv, Lam_iv, &bg_orig, y_full)) return 0;
     if (!certify_puls_origin(r0, wt_iv, Lam_iv, &bg_orig, lam_shift, y_full)) return 0;
     if (!init_mvt_slots(r0, sigma_iv, Lam_iv, wt_mid, s_sig, 0.0, dw_iv, 0, slot)) return 0;
