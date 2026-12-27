@@ -226,6 +226,10 @@ static void eval_biquart(const Biquart *b, double s, double L,
 typedef struct {
     I sig, lam;
     double sig_mid, lam_mid, wt_mid, s_sig, s_lam, dw;
+    TailCert tc;
+    double side0_min_rho_margin;
+    double side1_max_rho_margin;
+    int rphi2_dec;
 } LeafBracket;
 
 typedef struct {
@@ -234,6 +238,27 @@ typedef struct {
     int cap;
 } LeafList;
 
+static LeafBracket leaf_bracket_make(I sig, I lam, double wt_mid, double s_sig, double s_lam,
+                                     double dw, const Box2DCert *bc) {
+    LeafBracket b;
+    memset(&b, 0, sizeof(b));
+    b.sig = sig;
+    b.lam = lam;
+    b.sig_mid = imid(sig);
+    b.lam_mid = imid(lam);
+    b.wt_mid = wt_mid;
+    b.s_sig = s_sig;
+    b.s_lam = s_lam;
+    b.dw = dw;
+    if (bc) {
+        b.tc = bc->tc;
+        b.side0_min_rho_margin = bc->side0_min_rho_margin;
+        b.side1_max_rho_margin = bc->side1_max_rho_margin;
+        b.rphi2_dec = bc->rphi2_dec;
+    }
+    return b;
+}
+
 static void leaf_list_free(LeafList *ll) {
     free(ll->items);
     ll->items = NULL;
@@ -241,7 +266,8 @@ static void leaf_list_free(LeafList *ll) {
     ll->cap = 0;
 }
 
-static void leaf_list_push(LeafList *ll, I sig, I lam, double wt_mid, double s_sig, double s_lam, double dw) {
+static void leaf_list_push(LeafList *ll, I sig, I lam, double wt_mid, double s_sig, double s_lam,
+                           double dw, const Box2DCert *bc) {
     if (!ll) return;
     if (ll->count >= ll->cap) {
         int new_cap = (ll->cap == 0) ? 256 : (ll->cap * 2);
@@ -250,15 +276,63 @@ static void leaf_list_push(LeafList *ll, I sig, I lam, double wt_mid, double s_s
         ll->items = p;
         ll->cap = new_cap;
     }
-    LeafBracket *b = &ll->items[ll->count++];
-    b->sig = sig;
-    b->lam = lam;
-    b->sig_mid = imid(sig);
-    b->lam_mid = imid(lam);
-    b->wt_mid = wt_mid;
-    b->s_sig = s_sig;
-    b->s_lam = s_lam;
-    b->dw = dw;
+    ll->items[ll->count++] = leaf_bracket_make(sig, lam, wt_mid, s_sig, s_lam, dw, bc);
+}
+
+/* Verify that for two leaves with the same matching radius R_*, their exterior funnels
+ * have nonempty intersection W_cap = [max(rho_-,a, rho_-,b), min(rho_+,a, rho_+,b)] on [R_*, inf)
+ * and that each leaf's lower/upper exit shot stays strictly away from the other leaf's opposite fence. */
+static int funnel_pair_compatible_same_R(const LeafBracket *a, const LeafBracket *b) {
+    int j, nsub = 16;
+    I R_I;
+    double d_lo_ab = -1e100, d_lo_ba = -1e100, d_hi_ab = -1e100, d_hi_ba = -1e100;
+    I dk_ab_g = isub(ipt(a->tc.klo_f), ipt(b->tc.khi_f));
+    I dk_ba_g = isub(ipt(b->tc.klo_f), ipt(a->tc.khi_f));
+    I dc1_ba  = isub(ipt(b->tc.c1_f),  ipt(a->tc.c1_f));
+    I dc1_ab  = ineg(dc1_ba);
+    I db_hi_b_lo_a = isub(ipt(b->tc.b_hi_f), ipt(a->tc.b_lo_f));
+    I db_hi_a_lo_b = isub(ipt(a->tc.b_hi_f), ipt(b->tc.b_lo_f));
+    I dk_lo_ab = isub(ipt(a->tc.klo_f), ipt(b->tc.klo_f));
+    I dk_lo_ba = ineg(dk_lo_ab);
+    I db_lo_ba = isub(ipt(b->tc.b_lo_f), ipt(a->tc.b_lo_f));
+    I db_lo_ab = ineg(db_lo_ba);
+    I dk_hi_ab = isub(ipt(b->tc.khi_f), ipt(a->tc.khi_f));
+    I dk_hi_ba = ineg(dk_hi_ab);
+    I db_hi_ab = isub(ipt(a->tc.b_hi_f), ipt(b->tc.b_hi_f));
+    I db_hi_ba = ineg(db_hi_ab);
+    if (a->tc.R_star != b->tc.R_star || !(a->tc.R_star > 0.0)) return 0;
+    R_I = ipt(a->tc.R_star);
+    for (j = 0; j < nsub; j++) {
+        I uI = iiv(ilo(idiv(irat(j, nsub), R_I)), ihi(idiv(irat(j + 1, nsub), R_I)));
+        I u2 = isq(uI);
+        I gap_ab = iadd(dk_ab_g, iadd(imul(dc1_ba, uI), imul(db_hi_b_lo_a, u2)));
+        I gap_ba = iadd(dk_ba_g, iadd(imul(dc1_ab, uI), imul(db_hi_a_lo_b, u2)));
+        I q_lo_ab = iadd(dk_lo_ab, iadd(imul(dc1_ba, uI), imul(db_lo_ba, u2)));
+        I q_lo_ba = iadd(dk_lo_ba, iadd(imul(dc1_ab, uI), imul(db_lo_ab, u2)));
+        I q_hi_ab = iadd(dk_hi_ab, iadd(imul(dc1_ab, uI), imul(db_hi_ab, u2)));
+        I q_hi_ba = iadd(dk_hi_ba, iadd(imul(dc1_ba, uI), imul(db_hi_ba, u2)));
+        if (!ipos(gap_ab) || !ipos(gap_ba)) return 0;
+        d_lo_ab = dmax(d_lo_ab, ihi(q_lo_ab));
+        d_lo_ba = dmax(d_lo_ba, ihi(q_lo_ba));
+        d_hi_ab = dmax(d_hi_ab, ihi(q_hi_ab));
+        d_hi_ba = dmax(d_hi_ba, ihi(q_hi_ba));
+    }
+    return (a->side0_min_rho_margin > 0.0 && a->side0_min_rho_margin > d_lo_ab)
+        && (b->side0_min_rho_margin > 0.0 && b->side0_min_rho_margin > d_lo_ba)
+        && (a->side1_max_rho_margin > 0.0 && a->side1_max_rho_margin > d_hi_ab)
+        && (b->side1_max_rho_margin > 0.0 && b->side1_max_rho_margin > d_hi_ba);
+}
+
+/* Verify Case A tail-inclusion conditions so the unique trapped root of `inner` (with matching
+ * radius R_{*,inner} >= 12) cannot exit `outer`'s funnel on [R_{*,outer}, inf), even when
+ * R_{*,outer} != R_{*,inner}. */
+static int funnel_tail_contained(const LeafBracket *outer, const LeafBracket *inner) {
+    return (inner->rphi2_dec == 1)
+        && (outer->tc.R_star >= 12.0)
+        && (ihi(inner->tc.M_adm) <= ihi(outer->tc.M_adm))
+        && (ilo(inner->tc.c_inf) >= ilo(outer->tc.c_inf))
+        && (outer->tc.khi_f < ilo(inner->tc.kappa))
+        && (ihi(inner->tc.kappa) < outer->tc.klo_f);
 }
 
 static I eval_bracket_center_at(const LeafBracket *b, double sig_p, double lam_p) {
@@ -287,7 +361,25 @@ static double bracket_contain_margin_at(const LeafBracket *outer, const LeafBrac
     return ilo(margin);
 }
 
-/* Verify bracket overlap across a 0/1-ulp shared boundary box [sa, sb] x [La, Lb]. */
+static int bracket_contain_box(const LeafBracket *outer, const LeafBracket *inner,
+                               double sa, double sb, double La, double Lb,
+                               double *min_ov_out) {
+    double ss[2] = {sa, sb}, Ls[2] = {La, Lb};
+    int i, j, ok = 1;
+    for (i = 0; i < (sa < sb ? 2 : 1); i++) {
+        for (j = 0; j < (La < Lb ? 2 : 1); j++) {
+            double m = bracket_contain_margin_at(outer, inner, ss[i], Ls[j]);
+            if (!(m > 0.0)) ok = 0;
+            if (min_ov_out && m < *min_ov_out) *min_ov_out = m;
+        }
+    }
+    if (!ok) return 0;
+    if (funnel_tail_contained(outer, inner)) return 1;
+    if (outer->tc.R_star == inner->tc.R_star && funnel_pair_compatible_same_R(outer, inner)) return 1;
+    return 0;
+}
+
+/* Verify bracket overlap AND funnel compatibility across a shared boundary box [sa, sb] x [La, Lb]. */
 static int bracket_overlap_box(const LeafBracket *a, const LeafBracket *b,
                                double sa, double sb, double La, double Lb,
                                double *min_ov_out) {
@@ -300,22 +392,47 @@ static int bracket_overlap_box(const LeafBracket *a, const LeafBracket *b,
             if (min_ov_out && m < *min_ov_out) *min_ov_out = m;
         }
     }
-    return ok;
+    if (!ok) return 0;
+    if (a->tc.R_star == b->tc.R_star && funnel_pair_compatible_same_R(a, b)) return 1;
+    if (bracket_contain_box(a, b, sa, sb, La, Lb, NULL)) return 1;
+    if (bracket_contain_box(b, a, sa, sb, La, Lb, NULL)) return 1;
+    return 0;
 }
 
-static int bracket_contain_box(const LeafBracket *outer, const LeafBracket *inner,
-                                 double sa, double sb, double La, double Lb,
-                                 double *min_ov_out) {
-    double ss[2] = {sa, sb}, Ls[2] = {La, Lb};
-    int i, j, ok = 1;
-    for (i = 0; i < (sa < sb ? 2 : 1); i++) {
-        for (j = 0; j < (La < Lb ? 2 : 1); j++) {
-            double m = bracket_contain_margin_at(outer, inner, ss[i], Ls[j]);
-            if (!(m > 0.0)) ok = 0;
-            if (min_ov_out && m < *min_ov_out) *min_ov_out = m;
+typedef struct {
+    double lo, hi;
+} CovSeg;
+
+/* Verify that a list of closed segments [lo, hi] covers [req_lo, req_hi] with ZERO gaps. */
+static int verify_zero_gap_cover(CovSeg *segs, int n, double req_lo, double req_hi,
+                                 double *cov_lo_out, double *cov_hi_out) {
+    int i, j;
+    double cur_hi;
+    if (n <= 0) return 0;
+    for (i = 1; i < n; i++) {
+        CovSeg key = segs[i];
+        j = i - 1;
+        while (j >= 0 && (segs[j].lo > key.lo || (segs[j].lo == key.lo && segs[j].hi < key.hi))) {
+            segs[j + 1] = segs[j];
+            j--;
         }
+        segs[j + 1] = key;
     }
-    return ok;
+    if (cov_lo_out) *cov_lo_out = segs[0].lo;
+    if (!(segs[0].lo <= req_lo)) {
+        if (cov_hi_out) *cov_hi_out = segs[0].hi;
+        return 0;
+    }
+    cur_hi = segs[0].hi;
+    for (i = 1; i < n; i++) {
+        if (segs[i].lo > cur_hi) {
+            if (cov_hi_out) *cov_hi_out = cur_hi;
+            return 0;
+        }
+        if (segs[i].hi > cur_hi) cur_hi = segs[i].hi;
+    }
+    if (cov_hi_out) *cov_hi_out = cur_hi;
+    return (cur_hi >= req_hi);
 }
 
 static void build_corridor_biquart(const CorridorSlab *sl, Biquart *bq) {
@@ -356,14 +473,15 @@ static int certify_corridor_leaf(I sig_iv, I Lam_iv, const Biquart *bq, double R
     memset(&bc, 0, sizeof(bc));
     eval_biquart(bq, imid(sig_iv), imid(Lam_iv), &wt_mid, &s_sig, &s_lam);
     if (certify_box2d_mvt(sig_iv, Lam_iv, wt_mid, s_sig, s_lam, dw_rad, R_star,
-                          0, (mode == 2), &bc) && bc.nondecay) {
+                          0, (mode == 2), &bc) && bc.nondecay &&
+        bc.side0_min_rho_margin > 2e-4 && bc.side1_max_rho_margin > 2e-4) {
         int pass = 0;
         if (mode == 0 && ipos(bc.Mp)) pass = 1;
         if (mode == 1 && ineg_s(bc.Mp)) pass = 1;
         if (mode == 2 && ineg_s(bc.w0p) && ipos(bc.MLam)) pass = 1;
         if (pass) {
             st->leaves++;
-            leaf_list_push(ll, sig_iv, Lam_iv, wt_mid, s_sig, s_lam, dw_rad);
+            leaf_list_push(ll, sig_iv, Lam_iv, wt_mid, s_sig, s_lam, dw_rad, &bc);
             if (mode == 2) {
                 if (ihi(bc.w0p) > st->max_w0p) st->max_w0p = ihi(bc.w0p);
                 if (ilo(bc.MLam) < st->min_MLam) st->min_MLam = ilo(bc.MLam);
@@ -438,9 +556,10 @@ static int certify_bench_piece(I sub_s, I Lam_iv, const double xs[5], const doub
     s_lam = to_dyadic24(s_lam);
     if (certify_box2d_mvt(sub_s, Lam_iv, wt_j, ss_j, s_lam, dw_base, R_star,
                           need_Mpp, 1, &bc) && bc.nondecay &&
+        bc.side0_min_rho_margin > 2e-4 && bc.side1_max_rho_margin > 2e-4 &&
         (!need_w0p || ineg_s(bc.w0p)) && ipos(bc.MLam) && (!need_Mpp || ineg_s(bc.Mpp))) {
         st->leaves++;
-        leaf_list_push(ll, sub_s, Lam_iv, wt_j, ss_j, s_lam, dw_base);
+        leaf_list_push(ll, sub_s, Lam_iv, wt_j, ss_j, s_lam, dw_base, &bc);
         if (!st->has_any) {
             st->M_hull = bc.M_adm; st->w0_hull = bc.tc.w0;
             st->Mpp_hull = bc.Mpp; st->w0p_hull = bc.w0p; st->MLam_hull = bc.MLam;
@@ -523,33 +642,36 @@ static void certify_gap_interval(int a, int b, int den, I Lam_iv, const Biquart 
 
     /* Fast path: full_j2 = 0 (first derivatives only) at one level per box width */
     if (wd > 4e-5) {
-        if (certify_box2d_mvt(s, Lam_iv, w, ss, sL, dws[0], Rs[0], 0, 0, &bc) && bc.nondecay) {
+        if (certify_box2d_mvt(s, Lam_iv, w, ss, sL, dws[0], Rs[0], 0, 0, &bc) && bc.nondecay &&
+            bc.side0_min_rho_margin > 2e-4 && bc.side1_max_rho_margin > 2e-4) {
             if (sgn > 0 ? ipos(bc.Mp) : ineg_s(bc.Mp)) {
                 st->leaves_mp++;
-                leaf_list_push(ll, s, Lam_iv, w, ss, sL, dws[0]);
+                leaf_list_push(ll, s, Lam_iv, w, ss, sL, dws[0], &bc);
                 return;
             }
         }
     } else {
-        if (certify_box2d_mvt(s, Lam_iv, w, ss, sL, dws[1], Rs[1], 0, 0, &bc) && bc.nondecay) {
+        if (certify_box2d_mvt(s, Lam_iv, w, ss, sL, dws[1], Rs[1], 0, 0, &bc) && bc.nondecay &&
+            bc.side0_min_rho_margin > 2e-4 && bc.side1_max_rho_margin > 2e-4) {
             if (sgn > 0 ? ipos(bc.Mp) : ineg_s(bc.Mp)) {
                 st->leaves_mp++;
-                leaf_list_push(ll, s, Lam_iv, w, ss, sL, dws[1]);
+                leaf_list_push(ll, s, Lam_iv, w, ss, sL, dws[1], &bc);
                 return;
             }
         }
         /* Near the turning window (small width), fall back to full_j2 = 1 (M_sig sign or M_ss < 0) */
         if (wd <= 1.5e-5) {
             for (k = 1; k < 3; k++) {
-                if (certify_box2d_mvt(s, Lam_iv, w, ss, sL, dws[k], Rs[k], 1, 0, &bc) && bc.nondecay) {
+                if (certify_box2d_mvt(s, Lam_iv, w, ss, sL, dws[k], Rs[k], 1, 0, &bc) && bc.nondecay &&
+                    bc.side0_min_rho_margin > 2e-4 && bc.side1_max_rho_margin > 2e-4) {
                     if (sgn > 0 ? ipos(bc.Mp) : ineg_s(bc.Mp)) {
                         st->leaves_mp++;
-                        leaf_list_push(ll, s, Lam_iv, w, ss, sL, dws[k]);
+                        leaf_list_push(ll, s, Lam_iv, w, ss, sL, dws[k], &bc);
                         return;
                     }
                     if (ineg_s(bc.Mpp)) {
                         st->leaves_mpp++;
-                        leaf_list_push(ll, s, Lam_iv, w, ss, sL, dws[k]);
+                        leaf_list_push(ll, s, Lam_iv, w, ss, sL, dws[k], &bc);
                         return;
                     }
                 }
@@ -581,8 +703,24 @@ static int verify_gap_segment_joins(const LeafList *ll, int start_a, int end_b, 
     for (k = 0; k < ll->count - 1; k++) {
         double a_hi = ihi(ll->items[k].sig), b_lo = ilo(ll->items[k + 1].sig);
         if (b_lo <= a_hi && (a_hi - b_lo) < 1e-12) {
-            if (!bracket_overlap_box(&ll->items[k], &ll->items[k + 1], b_lo, a_hi, Lam_d, Lam_d, min_ov_out))
-                ok = 0;
+            if (!bracket_overlap_box(&ll->items[k], &ll->items[k + 1], b_lo, a_hi, Lam_d, Lam_d, min_ov_out)) {
+                /* When adjacent leaves use different R_star levels (e.g. R=16 vs R=17),
+                 * certify a shared dw=2e-10, R=20.0 canonical point anchor at [b_lo, a_hi]
+                 * and verify both adjacent leaves strictly contain it (tail-funnel transitivity). */
+                I s_j = ihull(ipt(b_lo), ipt(a_hi));
+                double w_j, ss_j, sL_j;
+                Box2DCert bc_j;
+                memset(&bc_j, 0, sizeof(bc_j));
+                eval_biquart(bq, imid(s_j), Lam_d, &w_j, &ss_j, &sL_j);
+                if (!(certify_box2d_mvt(s_j, Lam_iv, w_j, ss_j, sL_j, 2e-10, 20.0, 0, 0, &bc_j) && bc_j.nondecay)) {
+                    ok = 0;
+                } else {
+                    LeafBracket pt = leaf_bracket_make(s_j, Lam_iv, w_j, ss_j, sL_j, 2e-10, &bc_j);
+                    if (!bracket_contain_box(&ll->items[k], &pt, b_lo, a_hi, Lam_d, Lam_d, min_ov_out) ||
+                        !bracket_contain_box(&ll->items[k + 1], &pt, b_lo, a_hi, Lam_d, Lam_d, min_ov_out))
+                        ok = 0;
+                }
+            }
         }
     }
     /* At every start/end of a shard's contiguous coarse run, anchor to a dw=2e-10 point bracket */
@@ -590,7 +728,7 @@ static int verify_gap_segment_joins(const LeafList *ll, int start_a, int end_b, 
         int is_run_start = (k == 0) || (ilo(ll->items[k].sig) > ihi(ll->items[k - 1].sig));
         int is_run_end   = (k == ll->count - 1) || (ilo(ll->items[k + 1].sig) > ihi(ll->items[k].sig));
         if (is_run_start) {
-            I s_start = irat(start_a, den);
+            I s_start = ep_flags[0] ? ep_bounds[0].sig : irat(start_a, den);
             if (ilo(ll->items[k].sig) <= ihi(s_start) && ilo(s_start) <= ihi(ll->items[k].sig) && ep_flags[0]) {
                 if (!bracket_contain_box(&ll->items[k], &ep_bounds[0], ilo(s_start), ihi(s_start), Lam_d, Lam_d, min_ov_out))
                     ok = 0;
@@ -606,14 +744,14 @@ static int verify_gap_segment_joins(const LeafList *ll, int start_a, int end_b, 
                 if (!(certify_box2d_mvt(s_p, Lam_iv, w_p, ss_p, sL_p, 2e-10, 20.0, 0, 0, &bc_p) && bc_p.nondecay)) {
                     ok = 0;
                 } else {
-                    LeafBracket pt = { s_p, Lam_iv, imid(s_p), Lam_d, w_p, ss_p, sL_p, 2e-10 };
+                    LeafBracket pt = leaf_bracket_make(s_p, Lam_iv, w_p, ss_p, sL_p, 2e-10, &bc_p);
                     if (!bracket_contain_box(&ll->items[k], &pt, ilo(s_p), ihi(s_p), Lam_d, Lam_d, min_ov_out))
                         ok = 0;
                 }
             }
         }
         if (is_run_end) {
-            I s_end = irat(end_b, den);
+            I s_end = ep_flags[1] ? ep_bounds[1].sig : irat(end_b, den);
             if (ilo(s_end) <= ihi(ll->items[k].sig) && ilo(ll->items[k].sig) <= ihi(s_end) && ep_flags[1]) {
                 if (!bracket_contain_box(&ll->items[k], &ep_bounds[1], ilo(s_end), ihi(s_end), Lam_d, Lam_d, min_ov_out))
                     ok = 0;
@@ -628,7 +766,7 @@ static int verify_gap_segment_joins(const LeafList *ll, int start_a, int end_b, 
                 if (!(certify_box2d_mvt(s_p, Lam_iv, w_p, ss_p, sL_p, 2e-10, 20.0, 0, 0, &bc_p) && bc_p.nondecay)) {
                     ok = 0;
                 } else {
-                    LeafBracket pt = { s_p, Lam_iv, imid(s_p), Lam_d, w_p, ss_p, sL_p, 2e-10 };
+                    LeafBracket pt = leaf_bracket_make(s_p, Lam_iv, w_p, ss_p, sL_p, 2e-10, &bc_p);
                     if (!bracket_contain_box(&ll->items[k], &pt, ilo(s_p), ihi(s_p), Lam_d, Lam_d, min_ov_out))
                         ok = 0;
                 }
@@ -694,32 +832,35 @@ static int run_gap_closure(int gap_lam_filter, int shard_id, int n_shards) {
         }
 
         /* Certify boundary endpoints where needed (shard 0 always checks all 4; any shard
-         * touching an endpoint also checks containment against the canonical endpoint bracket). */
+         * touching an endpoint also checks containment against the canonical endpoint bracket).
+         * Use the exact same canonical rational enclosures and imid() centers as benchmarks & walls. */
         {
-            int ep_a[4] = {2670000, sL7, sR7, 2740000};
+            I ep_sig[4] = {
+                irat(RECT_SIGL_E4, 10000),
+                irat(sL6, 1000000),
+                irat(sR6, 1000000),
+                irat(RECT_SIGR_E4, 10000)
+            };
             int ep_sgn[4] = {+1, +1, -1, -1};
             int need_ep[4] = {0, 0, 0, 0};
             if (shard_id == 0) {
                 for (i = 0; i < 4; i++) need_ep[i] = 1;
             }
-            if (llL.count > 0 && ilo(llL.items[0].sig) <= ihi(irat(2670000, den))) need_ep[0] = 1;
-            if (llL.count > 0 && ihi(llL.items[llL.count - 1].sig) >= ilo(irat(sL7, den))) need_ep[1] = 1;
-            if (llR.count > 0 && ilo(llR.items[0].sig) <= ihi(irat(sR7, den))) need_ep[2] = 1;
-            if (llR.count > 0 && ihi(llR.items[llR.count - 1].sig) >= ilo(irat(2740000, den))) need_ep[3] = 1;
+            if (llL.count > 0 && ilo(llL.items[0].sig) <= ihi(ep_sig[0])) need_ep[0] = 1;
+            if (llL.count > 0 && ihi(llL.items[llL.count - 1].sig) >= ilo(ep_sig[1])) need_ep[1] = 1;
+            if (llR.count > 0 && ilo(llR.items[0].sig) <= ihi(ep_sig[2])) need_ep[2] = 1;
+            if (llR.count > 0 && ihi(llR.items[llR.count - 1].sig) >= ilo(ep_sig[3])) need_ep[3] = 1;
             for (i = 0; i < 4; i++) {
                 if (!need_ep[i]) continue;
-                I s_ep = irat(ep_a[i], den);
+                I s_ep = ep_sig[i];
                 double w_ep, ss_ep, sL_ep;
                 Box2DCert bc_ep;
                 memset(&bc_ep, 0, sizeof(bc_ep));
-                heur_tangent_plane(ilo(s_ep), (double)L, b->wt_c, &w_ep, &ss_ep, &sL_ep);
+                heur_tangent_plane(imid(s_ep), (double)L, b->wt_c, &w_ep, &ss_ep, &sL_ep);
                 int ok_ep = certify_box2d_mvt(s_ep, Lam_iv, w_ep, ss_ep, sL_ep, 2e-10, 20.0, 0, 0, &bc_ep)
                             && bc_ep.nondecay && (ep_sgn[i] > 0 ? ipos(bc_ep.Mp) : ineg_s(bc_ep.Mp));
                 if (!ok_ep) ep_ok = 0;
-                ep_lb[i].sig = s_ep; ep_lb[i].lam = Lam_iv;
-                ep_lb[i].sig_mid = imid(s_ep); ep_lb[i].lam_mid = (double)L;
-                ep_lb[i].wt_mid = w_ep; ep_lb[i].s_sig = ss_ep; ep_lb[i].s_lam = sL_ep;
-                ep_lb[i].dw = 2e-10;
+                ep_lb[i] = leaf_bracket_make(s_ep, Lam_iv, w_ep, ss_ep, sL_ep, 2e-10, &bc_ep);
             }
             double min_ov = 1e100;
             int epL_flags[2] = {need_ep[0], need_ep[1]};
@@ -858,8 +999,8 @@ int main(int argc, char **argv) {
             memset(&bcL, 0, sizeof(bcL));
             memset(&bcR, 0, sizeof(bcR));
 
-            heur_tangent_plane(ilo(sL), (double)b->lam_int, b->wt_c, &wtL, &ssL, &sLL);
-            heur_tangent_plane(ihi(sR), (double)b->lam_int, b->wt_c, &wtR, &ssR, &sLR);
+            heur_tangent_plane(imid(sL), (double)b->lam_int, b->wt_c, &wtL, &ssL, &sLL);
+            heur_tangent_plane(imid(sR), (double)b->lam_int, b->wt_c, &wtR, &ssR, &sLR);
 
             int okL = certify_box2d_mvt(sL, Lam_iv, wtL, ssL, sLL, dw_pt_t[i], R_end_t[i], 0, 0, &bcL)
                       && ipos(bcL.Mp) && bcL.nondecay;
@@ -875,8 +1016,8 @@ int main(int argc, char **argv) {
             int okJoin = 0;
             if (okL && okR && okW && llW.count > 0) {
                 double Lam_d = (double)b->lam_int;
-                LeafBracket lbL = { sL, Lam_iv, imid(sL), Lam_d, wtL, ssL, sLL, dw_pt_t[i] };
-                LeafBracket lbR = { sR, Lam_iv, imid(sR), Lam_d, wtR, ssR, sLR, dw_pt_t[i] };
+                LeafBracket lbL = leaf_bracket_make(sL, Lam_iv, wtL, ssL, sLL, dw_pt_t[i], &bcL);
+                LeafBracket lbR = leaf_bracket_make(sR, Lam_iv, wtR, ssR, sLR, dw_pt_t[i], &bcR);
                 int k;
                 okJoin = (ilo(llW.items[0].sig) <= ihi(sL) && ilo(sL) <= ihi(llW.items[0].sig))
                       && (ilo(sR) <= ihi(llW.items[llW.count - 1].sig) && ilo(llW.items[llW.count - 1].sig) <= ihi(sR))
@@ -924,7 +1065,7 @@ int main(int argc, char **argv) {
                 Box2DCert bcM;
                 memset(&bcM, 0, sizeof(bcM));
                 I sMid = irat(sL6 + sR6, 2000000);
-                heur_tangent_plane(ilo(sMid), (double)b->lam_int, b->wt_c, &wtM, &ssM, &sLM);
+                heur_tangent_plane(imid(sMid), (double)b->lam_int, b->wt_c, &wtM, &ssM, &sLM);
                 int okM = certify_box2d_mvt(sMid, Lam_iv, wtM, ssM, sLM, dw_pt_t[i], R_end_t[i], 0, 1, &bcM)
                           && bcM.nondecay && ineg_s(bcM.w0p);
                 printf(" | w0_s(mid) in "); print_iv("%.4f", "%.4f", bcM.w0p);
@@ -955,16 +1096,16 @@ int main(int argc, char **argv) {
                     double R_sub = (b->lam_int == 10) ? 17.0 : 16.0;
                     double dw_plk = 5e-11;
                     ok_sub = certify_star_modes_sh(s_sub, Lam_iv, w_sub - dw_plk, w_sub + dw_plk,
-                                                   R_sub, 0, 0, 1.0, 0.0, &mc_sub);
+                                                   R_sub, 0, 0, 1.0, ipt(0.0), &mc_sub);
                     ok_sup = certify_star_modes_sh(s_sup, Lam_iv, w_sup - dw_plk, w_sup + dw_plk,
-                                                   16.0, 1, 0, 1.0, 0.0, &mc_sup);
+                                                   16.0, 1, 0, 1.0, ipt(0.0), &mc_sup);
                 } else if (b->lam_int == 15) {
-                    ok_sub = certify_star_modes_mvt_sh(s_sub, Lam_iv, w_sub, 0.0, 2e-11, 20.0, 0, 0.0, &mc_sub);
+                    ok_sub = certify_star_modes_mvt_sh(s_sub, Lam_iv, w_sub, 0.0, 2e-11, 20.0, 0, ipt(0.0), &mc_sub);
                     ok_sup = certify_star_modes_sh(s_sup, Lam_iv, w_sup - 5e-11, w_sup + 5e-11,
-                                                   16.0, 1, 0, 1.0, 0.0, &mc_sup);
+                                                   16.0, 1, 0, 1.0, ipt(0.0), &mc_sup);
                 } else {
-                    ok_sub = certify_star_modes_mvt_sh(s_sub, Lam_iv, w_sub, 0.0, 2e-11, 20.0, 0, 0.0, &mc_sub);
-                    ok_sup = certify_star_modes_mvt_sh(s_sup, Lam_iv, w_sup, 0.0, 2e-11, 17.0, 1, 0.0, &mc_sup);
+                    ok_sub = certify_star_modes_mvt_sh(s_sub, Lam_iv, w_sub, 0.0, 2e-11, 20.0, 0, ipt(0.0), &mc_sub);
+                    ok_sup = certify_star_modes_mvt_sh(s_sup, Lam_iv, w_sup, 0.0, 2e-11, 17.0, 1, ipt(0.0), &mc_sup);
                 }
                 printf("    Plucker: sub("); print_near("%.3f", sub_e3 / 1000.0);
                 printf(") N<0=0 [%s rk>=", ok_sub ? "PASS" : "FAIL");
@@ -984,9 +1125,9 @@ int main(int argc, char **argv) {
                     memset(&mcp, 0, sizeof(mcp));
                     I sMid = irat(b->sigL_e6 + b->sigR_e6, 2000000);
                     double wtM, ssM, sLM;
-                    heur_tangent_plane(ilo(sMid), (double)b->lam_int, b->wt_c, &wtM, &ssM, &sLM);
-                    int ok_im = certify_star_modes_mvt_sh(sMid, Lam_iv, wtM, ssM, 2e-11, R_iso_t[i], 0, -0.002, &mcm);
-                    int ok_ip = certify_star_modes_mvt_sh(sMid, Lam_iv, wtM, ssM, 2e-11, R_iso_t[i], 1, +0.002, &mcp);
+                    heur_tangent_plane(imid(sMid), (double)b->lam_int, b->wt_c, &wtM, &ssM, &sLM);
+                    int ok_im = certify_star_modes_mvt_sh(sMid, Lam_iv, wtM, ssM, 2e-11, R_iso_t[i], 0, ineg(irat(1, 500)), &mcm);
+                    int ok_ip = certify_star_modes_mvt_sh(sMid, Lam_iv, wtM, ssM, 2e-11, R_iso_t[i], 1, irat(1, 500), &mcp);
                     printf("    Isolation(mid="); print_near("%.7f", (b->sigL_e6 + b->sigR_e6) * 0.5e-6);
                     printf("): N<-0.002=0 [%s rk>=", ok_im ? "PASS" : "FAIL");
                     print_lo("%.4f", mcm.rk_eig_lo);
@@ -1041,6 +1182,8 @@ int main(int argc, char **argv) {
             LeafList llL = {NULL, 0, 0}, llR = {NULL, 0, 0}, llC = {NULL, 0, 0};
             int nLw = 200, ns = 40, nLi = 25;
             int okL = 1, okR = 1, okC = 1, okF = 1;
+            int join_ok = 0, join_pairs = 0;
+            double join_min_ov = 1e100, join_cov_lo = 0.0, join_cov_hi = 0.0;
 
             for (jj = 0; jj < nLw && okL; jj++) {
                 I Liv = ihull(irat(sl->lam_num * nLw + jj, 4 * nLw),
@@ -1094,66 +1237,112 @@ int main(int argc, char **argv) {
                         }
                     }
                 }
-                /* Wall-to-interior faces inside slab */
-                for (k = 0; k < llC.count && okF; k++) {
-                    const LeafBracket *u = &llC.items[k];
-                    if (ilo(u->sig) <= ihi(sL) && ihi(sL) >= ilo(u->sig) && (ilo(u->sig) - ilo(sL)) < 1e-12) {
-                        for (m = 0; m < llL.count && okF; m++) {
-                            const LeafBracket *w = &llL.items[m];
-                            double La = dmax(ilo(u->lam), ilo(w->lam));
-                            double Lb = dmin(ihi(u->lam), ihi(w->lam));
-                            if (La < Lb && !bracket_overlap_box(u, w, ilo(sL), ihi(sL), La, Lb, NULL))
-                                okF = 0;
+                /* Wall-to-interior faces inside slab (wall R*=16 contained in interior R*=13) */
+                {
+                    CovSeg *wL_segs = (CovSeg *)malloc((size_t)(llL.count * 4 + 16) * sizeof(CovSeg));
+                    CovSeg *wR_segs = (CovSeg *)malloc((size_t)(llR.count * 4 + 16) * sizeof(CovSeg));
+                    int n_wL_s = 0, n_wR_s = 0;
+                    if (!wL_segs || !wR_segs) { fprintf(stderr, "FATAL: OOM in wall face check\n"); exit(2); }
+                    for (k = 0; k < llC.count && okF; k++) {
+                        const LeafBracket *u = &llC.items[k];
+                        if (ilo(u->sig) <= ihi(sL) && ilo(sL) <= ihi(u->sig)) {
+                            for (m = 0; m < llL.count && okF; m++) {
+                                const LeafBracket *w = &llL.items[m];
+                                double La = dmax(ilo(u->lam), ilo(w->lam));
+                                double Lb = dmin(ihi(u->lam), ihi(w->lam));
+                                if (La < Lb) {
+                                    if (!bracket_contain_box(u, w, ilo(sL), ihi(sL), La, Lb, NULL)) okF = 0;
+                                    else if (n_wL_s < llL.count * 4 + 16) { wL_segs[n_wL_s].lo = La; wL_segs[n_wL_s].hi = Lb; n_wL_s++; }
+                                }
+                            }
+                        }
+                        if (ilo(u->sig) <= ihi(sR) && ilo(sR) <= ihi(u->sig)) {
+                            for (m = 0; m < llR.count && okF; m++) {
+                                const LeafBracket *w = &llR.items[m];
+                                double La = dmax(ilo(u->lam), ilo(w->lam));
+                                double Lb = dmin(ihi(u->lam), ihi(w->lam));
+                                if (La < Lb) {
+                                    if (!bracket_contain_box(u, w, ilo(sR), ihi(sR), La, Lb, NULL)) okF = 0;
+                                    else if (n_wR_s < llR.count * 4 + 16) { wR_segs[n_wR_s].lo = La; wR_segs[n_wR_s].hi = Lb; n_wR_s++; }
+                                }
+                            }
                         }
                     }
-                    if (ihi(u->sig) >= ilo(sR) && (ihi(sR) - ihi(u->sig)) < 1e-12) {
-                        for (m = 0; m < llR.count && okF; m++) {
-                            const LeafBracket *w = &llR.items[m];
-                            double La = dmax(ilo(u->lam), ilo(w->lam));
-                            double Lb = dmin(ihi(u->lam), ihi(w->lam));
-                            if (La < Lb && !bracket_overlap_box(u, w, ilo(sR), ihi(sR), La, Lb, NULL))
-                                okF = 0;
-                        }
-                    }
+                    if (okF && (!verify_zero_gap_cover(wL_segs, n_wL_s, L0_d, L1_d, NULL, NULL) ||
+                                !verify_zero_gap_cover(wR_segs, n_wR_s, L0_d, L1_d, NULL, NULL)))
+                        okF = 0;
+                    free(wL_segs);
+                    free(wR_segs);
                 }
-                /* Slab-to-slab join along Lambda = L1_d */
+                /* Slab-to-slab join along exact rational interface Lambda = L1_d */
                 if (i + 1 < N_RECT_SLABS && okF) {
                     const CorridorSlab *sl_next = &CORRIDOR_SLABS[i + 1];
                     Biquart bq_next;
                     CorridorStats dmy = {0, -1e100, 1e100, ipt(0.0), 0};
                     LeafList llL_n = {NULL, 0, 0}, llR_n = {NULL, 0, 0}, llC_n = {NULL, 0, 0};
+                    int seg_cap = 1024;
+                    CovSeg *jsegs = (CovSeg *)malloc((size_t)seg_cap * sizeof(CovSeg));
+                    if (!jsegs) { fprintf(stderr, "FATAL: OOM in slab join\n"); exit(2); }
+                    join_ok = 1;
                     build_corridor_biquart(sl_next, &bq_next);
                     I Lw_n = ihull(irat(sl_next->lam_num * nLw, 4 * nLw),
                                    irat(sl_next->lam_num * nLw + 1, 4 * nLw));
-                    if (!certify_corridor_leaf(sL, Lw_n, &bq_next, 16.0, 5e-8, 0, 0, &dmy, &llL_n)) okF = 0;
-                    if (!certify_corridor_leaf(sR, Lw_n, &bq_next, 16.0, 5e-8, 1, 0, &dmy, &llR_n)) okF = 0;
+                    if (!certify_corridor_leaf(sL, Lw_n, &bq_next, 16.0, 5e-8, 0, 0, &dmy, &llL_n)) join_ok = 0;
+                    if (!certify_corridor_leaf(sR, Lw_n, &bq_next, 16.0, 5e-8, 1, 0, &dmy, &llR_n)) join_ok = 0;
                     I Li_n = ihull(irat(sl_next->lam_num * nLi, 4 * nLi),
                                    irat(sl_next->lam_num * nLi + 1, 4 * nLi));
-                    for (ii = 0; ii < ns && okF; ii++) {
+                    for (ii = 0; ii < ns && join_ok; ii++) {
                         I siv = ihull(irat(sL4 * ns + (sR4 - sL4) * ii, 10000 * ns),
                                       irat(sL4 * ns + (sR4 - sL4) * (ii + 1), 10000 * ns));
-                        if (!certify_corridor_leaf(siv, Li_n, &bq_next, 13.0, 1e-5, 2, 0, &dmy, &llC_n)) okF = 0;
+                        if (!certify_corridor_leaf(siv, Li_n, &bq_next, 13.0, 1e-5, 2, 0, &dmy, &llC_n)) join_ok = 0;
                     }
-                    if (okF && llL.count > 0 && llL_n.count > 0) {
-                        if (!bracket_overlap_box(&llL.items[llL.count - 1], &llL_n.items[0], ilo(sL), ihi(sL), L1_d, L1_d, NULL))
-                            okF = 0;
+                    if (join_ok && llL.count > 0 && llL_n.count > 0) {
+                        const LeafBracket *w1 = &llL.items[llL.count - 1], *w2 = &llL_n.items[0];
+                        if (!(ilo(w1->lam) <= L1_d && L1_d <= ihi(w1->lam) &&
+                              ilo(w2->lam) <= L1_d && L1_d <= ihi(w2->lam)) ||
+                            !bracket_overlap_box(w1, w2, ilo(sL), ihi(sL), L1_d, L1_d, &join_min_ov))
+                            join_ok = 0;
+                    } else {
+                        join_ok = 0;
                     }
-                    if (okF && llR.count > 0 && llR_n.count > 0) {
-                        if (!bracket_overlap_box(&llR.items[llR.count - 1], &llR_n.items[0], ilo(sR), ihi(sR), L1_d, L1_d, NULL))
-                            okF = 0;
+                    if (join_ok && llR.count > 0 && llR_n.count > 0) {
+                        const LeafBracket *w1 = &llR.items[llR.count - 1], *w2 = &llR_n.items[0];
+                        if (!(ilo(w1->lam) <= L1_d && L1_d <= ihi(w1->lam) &&
+                              ilo(w2->lam) <= L1_d && L1_d <= ihi(w2->lam)) ||
+                            !bracket_overlap_box(w1, w2, ilo(sR), ihi(sR), L1_d, L1_d, &join_min_ov))
+                            join_ok = 0;
+                    } else {
+                        join_ok = 0;
                     }
-                    for (k = 0; k < llC.count && okF; k++) {
+                    for (k = 0; k < llC.count && join_ok; k++) {
                         const LeafBracket *u = &llC.items[k];
-                        if (ihi(u->lam) != L1_d) continue;
-                        for (m = 0; m < llC_n.count && okF; m++) {
+                        if (!(ilo(u->lam) <= L1_d && L1_d <= ihi(u->lam))) continue;
+                        for (m = 0; m < llC_n.count && join_ok; m++) {
                             const LeafBracket *v = &llC_n.items[m];
-                            if (ilo(v->lam) != L1_d) continue;
+                            if (!(ilo(v->lam) <= L1_d && L1_d <= ihi(v->lam))) continue;
                             double sa = dmax(ilo(u->sig), ilo(v->sig));
                             double sb = dmin(ihi(u->sig), ihi(v->sig));
-                            if (sa < sb && !bracket_overlap_box(u, v, sa, sb, L1_d, L1_d, NULL))
-                                okF = 0;
+                            if (sa < sb) {
+                                if (!bracket_overlap_box(u, v, sa, sb, L1_d, L1_d, &join_min_ov)) {
+                                    join_ok = 0;
+                                } else {
+                                    if (join_pairs >= seg_cap) {
+                                        seg_cap *= 2;
+                                        jsegs = (CovSeg *)realloc(jsegs, (size_t)seg_cap * sizeof(CovSeg));
+                                        if (!jsegs) { fprintf(stderr, "FATAL: OOM in slab join realloc\n"); exit(2); }
+                                    }
+                                    jsegs[join_pairs].lo = sa;
+                                    jsegs[join_pairs].hi = sb;
+                                    join_pairs++;
+                                }
+                            }
                         }
                     }
+                    if (join_ok && !verify_zero_gap_cover(jsegs, join_pairs, ilo(sL), ihi(sR),
+                                                          &join_cov_lo, &join_cov_hi))
+                        join_ok = 0;
+                    if (!join_ok) okF = 0;
+                    free(jsegs);
                     leaf_list_free(&llL_n);
                     leaf_list_free(&llR_n);
                     leaf_list_free(&llC_n);
@@ -1168,18 +1357,20 @@ int main(int argc, char **argv) {
                     double w_ep, ss_ep, sL_ep;
                     Box2DCert bc_ep;
                     I Lam_anc = ipt(L_anc);
+                    if (!(ilo(wL->lam) <= L_anc && L_anc <= ihi(wL->lam) &&
+                          ilo(wR->lam) <= L_anc && L_anc <= ihi(wR->lam))) { okF = 0; break; }
                     memset(&bc_ep, 0, sizeof(bc_ep));
-                    heur_tangent_plane(ilo(sL), L_anc, bk->wt_c, &w_ep, &ss_ep, &sL_ep);
+                    heur_tangent_plane(imid(sL), L_anc, bk->wt_c, &w_ep, &ss_ep, &sL_ep);
                     if (!(certify_box2d_mvt(sL, Lam_anc, w_ep, ss_ep, sL_ep, 2e-10, 20.0, 0, 0, &bc_ep) && bc_ep.nondecay)) okF = 0;
                     else {
-                        LeafBracket epL = { sL, Lam_anc, imid(sL), L_anc, w_ep, ss_ep, sL_ep, 2e-10 };
+                        LeafBracket epL = leaf_bracket_make(sL, Lam_anc, w_ep, ss_ep, sL_ep, 2e-10, &bc_ep);
                         if (!bracket_contain_box(wL, &epL, ilo(sL), ihi(sL), L_anc, L_anc, NULL)) okF = 0;
                     }
                     memset(&bc_ep, 0, sizeof(bc_ep));
-                    heur_tangent_plane(ihi(sR), L_anc, bk->wt_c, &w_ep, &ss_ep, &sL_ep);
+                    heur_tangent_plane(imid(sR), L_anc, bk->wt_c, &w_ep, &ss_ep, &sL_ep);
                     if (!(certify_box2d_mvt(sR, Lam_anc, w_ep, ss_ep, sL_ep, 2e-10, 20.0, 0, 0, &bc_ep) && bc_ep.nondecay)) okF = 0;
                     else {
-                        LeafBracket epR = { sR, Lam_anc, imid(sR), L_anc, w_ep, ss_ep, sL_ep, 2e-10 };
+                        LeafBracket epR = leaf_bracket_make(sR, Lam_anc, w_ep, ss_ep, sL_ep, 2e-10, &bc_ep);
                         if (!bracket_contain_box(wR, &epR, ilo(sR), ihi(sR), L_anc, L_anc, NULL)) okF = 0;
                     }
                 }
@@ -1207,6 +1398,17 @@ int main(int argc, char **argv) {
             if (stC.max_w0p <= -1e-3) print_hi("%.4f", stC.max_w0p);
             else print_hi("%.3e", stC.max_w0p);
             printf("\n");
+            if (i + 1 < N_RECT_SLABS) {
+                printf("    slab_join[%d->%d @ Lam=", i, i + 1);
+                print_near("%.2f", L1_d);
+                printf("]: %s | pairs=%d | min_ov>=", join_ok ? "PASS" : "FAIL", join_pairs);
+                print_lo("%.3e", join_min_ov < 1e99 ? join_min_ov : 0.0);
+                printf(" | cov=[");
+                print_lo("%.4f", join_cov_lo);
+                printf(",");
+                print_hi("%.4f", join_cov_hi);
+                printf("]\n");
+            }
             fflush(stdout);
         }
         printf("  SHARD %d SUMMARY: slabs=%d total_leaves=%d | inf(dM_max/dLam)>=",
@@ -1235,36 +1437,36 @@ int main(int argc, char **argv) {
         heur_tangent_plane(0.183730, 20.0, BENCH_SPECS[6].wt_c, &w20_R, &ss20, &sL20);
 
         /* Test 1: super-critical Lam=10 (sigma=0.250, R=16.0, dw=5e-11) */
-        ctrl = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 0, 1.0, 0.0, &mc);
-        sab  = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 0, 0, 1.0, 0.0, &mc);
+        ctrl = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 0, 1.0, ipt(0.0), &mc);
+        sab  = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 0, 0, 1.0, ipt(0.0), &mc);
         printf("  Test 1 (claim 0 modes on super-crit Lam=10, s=0.250):  CTRL=%s SAB=%s\n",
                ctrl ? "PASS" : "FAIL!", !sab ? "REJECTED (OK)" : "UNEXPECTED PASS!");
         if (!ctrl || sab) sab_ok = 0;
 
         /* Test 2: sub-critical Lam=20 (sigma=0.178, R=20.0, dw=2e-11, MVT) */
-        ctrl = certify_star_modes_mvt_sh(irat(178, 1000), ipt(20.0), w20_sub, 0.0, 2e-11, 20.0, 0, 0.0, &mc);
-        sab  = certify_star_modes_mvt_sh(irat(178, 1000), ipt(20.0), w20_sub, 0.0, 2e-11, 20.0, 1, 0.0, &mc);
+        ctrl = certify_star_modes_mvt_sh(irat(178, 1000), ipt(20.0), w20_sub, 0.0, 2e-11, 20.0, 0, ipt(0.0), &mc);
+        sab  = certify_star_modes_mvt_sh(irat(178, 1000), ipt(20.0), w20_sub, 0.0, 2e-11, 20.0, 1, ipt(0.0), &mc);
         printf("  Test 2 (claim 1 mode  on sub-crit   Lam=20, s=0.178):  CTRL=%s SAB=%s\n",
                ctrl ? "PASS" : "FAIL!", !sab ? "REJECTED (OK)" : "UNEXPECTED PASS!");
         if (!ctrl || sab) sab_ok = 0;
 
         /* Test 3: drop Riccati K1,K2,K3 tail at super-critical Lam=10 (sigma=0.250, R=16.0, dw=5e-11) */
-        ctrl = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 0, 1.0, 0.0, &mc);
-        sab  = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 1, 1.0, 0.0, &mc);
+        ctrl = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 0, 1.0, ipt(0.0), &mc);
+        sab  = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 1, 1.0, ipt(0.0), &mc);
         printf("  Test 3 (drop Riccati K1,K2,K3 tail  Lam=10, s=0.250):  CTRL=%s SAB=%s\n",
                ctrl ? "PASS" : "FAIL!", !sab ? "REJECTED (OK)" : "UNEXPECTED PASS!");
         if (!ctrl || sab) sab_ok = 0;
 
         /* Test 4: shift wt bracket by +1e-3 at sub-critical Lam=5 (sigma=0.228, R=16.0, dw=5e-11) */
-        ctrl = certify_star_modes_sh(irat(228, 1000), ipt(5.0), w5_sub - 5e-11, w5_sub + 5e-11, 16.0, 0, 0, 1.0, 0.0, &mc);
-        sab  = certify_star_modes_sh(irat(228, 1000), ipt(5.0), w5_sub + 1e-3 - 5e-11, w5_sub + 1e-3 + 5e-11, 16.0, 0, 0, 1.0, 0.0, &mc);
+        ctrl = certify_star_modes_sh(irat(228, 1000), ipt(5.0), w5_sub - 5e-11, w5_sub + 5e-11, 16.0, 0, 0, 1.0, ipt(0.0), &mc);
+        sab  = certify_star_modes_sh(irat(228, 1000), ipt(5.0), w5_sub + 1e-3 - 5e-11, w5_sub + 1e-3 + 5e-11, 16.0, 0, 0, 1.0, ipt(0.0), &mc);
         printf("  Test 4 (shift wt bracket by +1e-3   Lam=5,  s=0.228):  CTRL=%s SAB=%s\n",
                ctrl ? "PASS" : "FAIL!", !sab ? "REJECTED (OK)" : "UNEXPECTED PASS!");
         if (!ctrl || sab) sab_ok = 0;
 
         /* Test 5: break V12 symmetry by 1.05 at super-critical Lam=10 (sigma=0.250, R=16.0, dw=5e-11) */
-        ctrl = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 0, 1.0, 0.0, &mc);
-        sab  = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 0, 1.05, 0.0, &mc);
+        ctrl = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 0, 1.0, ipt(0.0), &mc);
+        sab  = certify_star_modes_sh(irat(250, 1000), ipt(10.0), w10_sup - 5e-11, w10_sup + 5e-11, 16.0, 1, 0, 1.05, ipt(0.0), &mc);
         printf("  Test 5 (break V12 symmetry by 1.05  Lam=10, s=0.250):  CTRL=%s SAB=%s\n",
                ctrl ? "PASS" : "FAIL!", !sab ? "REJECTED (OK)" : "UNEXPECTED PASS!");
         if (!ctrl || sab) sab_ok = 0;
@@ -1284,8 +1486,8 @@ int main(int argc, char **argv) {
         if (!ctrl || sab) sab_ok = 0;
 
         /* Test 8: claim N_{<+0.002}=0 at turning midpoint Lam=10 (sigma=0.224521, R=17.0, dw=2e-11) */
-        ctrl = certify_star_modes_mvt_sh(irat(224521, 1000000), ipt(10.0), w10_c, ss10, 2e-11, 17.0, 1, +0.002, &mc);
-        sab  = certify_star_modes_mvt_sh(irat(224521, 1000000), ipt(10.0), w10_c, ss10, 2e-11, 17.0, 0, +0.002, &mc);
+        ctrl = certify_star_modes_mvt_sh(irat(224521, 1000000), ipt(10.0), w10_c, ss10, 2e-11, 17.0, 1, irat(1, 500), &mc);
+        sab  = certify_star_modes_mvt_sh(irat(224521, 1000000), ipt(10.0), w10_c, ss10, 2e-11, 17.0, 0, irat(1, 500), &mc);
         printf("  Test 8 (claim N_{<+0.002}=0 turning Lam=10, s=0.224521): CTRL=%s SAB=%s\n",
                ctrl ? "PASS" : "FAIL!", !sab ? "REJECTED (OK)" : "UNEXPECTED PASS!");
         if (!ctrl || sab) sab_ok = 0;

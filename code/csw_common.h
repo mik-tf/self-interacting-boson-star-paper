@@ -146,6 +146,7 @@ static int ipos(I a) { return (-a.n) > 0.0; }
 static int ineg_s(I a) { return a.h < 0.0; }
 static int iin0(I a) { return (-a.n <= 0.0) && (a.h >= 0.0); }
 static int isubset(I a, I b) { return (-a.n >= -b.n) && (a.h <= b.h); }
+static int izero_iv(I a) { return (-a.n == 0.0) && (a.h == 0.0); }
 
 /* Software sqrt (zero hardware sqrt, zero libm), rigorously outward-rounded */
 static __attribute__((noinline)) double nsqrt_guess(double x) {
@@ -330,7 +331,7 @@ static void bg_rhs(I r, I wt2, I Lam, const I y[NBG], I dy[NBG]) {
                  imul(imul(A, isub(w2C, dU)), phi));
 }
 
-static void puls_coeffs_sh(I r, I wt, I Lam, const I bg[NBG], double lam_shift,
+static void puls_coeffs_sh(I r, I wt, I Lam, const I bg[NBG], I lam_shift,
                            I *q_out, I *m11_out, I *v12_out, I *m22_out) {
     I A = bg[0], C = bg[1], H = bg[2], phi = bg[3], psi = bg[4];
     I wt2 = isq(wt);
@@ -339,7 +340,7 @@ static void puls_coeffs_sh(I r, I wt, I Lam, const I bg[NBG], double lam_shift,
     I A2C = imul(A2, C), AC = imul(A, C);
     I q = imul(wt, H);
     I q2 = isq(q);
-    I lamH2 = (lam_shift == 0.0) ? ipt(0.0) : iscale(isq(H), lam_shift);
+    I lamH2 = izero_iv(lam_shift) ? ipt(0.0) : imul(isq(H), lam_shift);
     I rphi = imul(r, phi);
     I rho = idiv(psi, phi);
     I rho2 = isq(rho);
@@ -470,7 +471,7 @@ static __attribute__((noinline)) void bg_taylor(I r0, I wt2, I Lam, const I y0[N
 }
 
 static __attribute__((noinline)) void full_taylor_ext(I r0, I wt, I Lam, const I y0[NFULL], T y[NFULL],
-                                                      double sab_v12_scale, double lam_shift, T L_out[5]) {
+                                                      double sab_v12_scale, I lam_shift, T L_out[5]) {
     I wt2 = isq(wt), one = ipt(1.0);
     T tr, tr2, tinvr, tinvr2;
     T tA2, tAC, tA2C, tphi2, tphi3, tphi4, tphi6, tpsi2, trho, trho2;
@@ -532,7 +533,7 @@ static __attribute__((noinline)) void full_taylor_ext(I r0, I wt, I Lam, const I
 
         tq.c[k]  = imul(wt, y[2].c[k]);
         tq2.c[k] = tsq_k(&tq, k);
-        tH2.c[k] = (lam_shift == 0.0) ? ipt(0.0) : iscale(tsq_k(&y[2], k), lam_shift);
+        tH2.c[k] = izero_iv(lam_shift) ? ipt(0.0) : imul(tsq_k(&y[2], k), lam_shift);
 
         {
             I s = iscale(imul(wt2, tmul_k(&t_r2p4, &tA2C, k)), -2.0);
@@ -624,7 +625,7 @@ static __attribute__((noinline)) void full_taylor_ext(I r0, I wt, I Lam, const I
 }
 
 static void full_taylor(I r0, I wt, I Lam, const I y0[NFULL], T y[NFULL],
-                        double sab_v12_scale, double lam_shift) {
+                        double sab_v12_scale, I lam_shift) {
     full_taylor_ext(r0, wt, Lam, y0, y, sab_v12_scale, lam_shift, NULL);
 }
 /* ==================== Degree-4 Even Taylor Models TM4 (for Origin [0, r0]) ==================== */
@@ -897,7 +898,7 @@ static int certify_bg_origin(I r0, I sigma0, I wt, I Lam, BgOrigin *out, I y_end
     return 0;
 }
 
-static int certify_puls_origin(I r0, I wt, I Lam, const BgOrigin *bg, double lam_shift, I y_end[NFULL]) {
+static int certify_puls_origin(I r0, I wt, I Lam, const BgOrigin *bg, I lam_shift, I y_end[NFULL]) {
     I u_col[2][4];
     I s0 = isq(r0), wt2 = isq(wt), sI = iiv(0.0, ihi(s0));
     TM4 A = bg->A, C = bg->C, H = bg->H, ph = bg->ph, ps = bg->ps, md = bg->md;
@@ -905,7 +906,7 @@ static int certify_puls_origin(I r0, I wt, I Lam, const BgOrigin *bg, double lam
     TM4 AC = tm_mul(A, C, s0);
     TM4 A2C = tm_mul(A2, C, s0);
     TM4 H2 = tm_mul(H, H, s0);
-    TM4 lamH2 = (lam_shift == 0.0) ? tm_zero() : tm_scale(H2, ipt(lam_shift));
+    TM4 lamH2 = izero_iv(lam_shift) ? tm_zero() : tm_scale(H2, lam_shift);
     TM4 ph2 = tm_mul(ph, ph, s0);
     TM4 ph3 = tm_mul(ph2, ph, s0);
     TM4 ph4 = tm_mul(ph2, ph2, s0);
@@ -1485,7 +1486,7 @@ static int bg_step_aff(I r, double h, I wt2_iv, I Lam_iv, Aff *bg, I y_box[NBG])
     return bg_step_aff_ex(r, h, wt2_iv, Lam_iv, bg, y_box, NULL, NULL, NULL);
 }
 
-static void puls_coeffs_diff(I rI, D wt, D Lam, const D bg[NBG], double lam_shift,
+static void puls_coeffs_diff(I rI, D wt, D Lam, const D bg[NBG], I lam_shift,
                              D *q_out, D *m11_out, D *v12_out, D *m22_out) {
     D A = bg[0], C = bg[1], H = bg[2], phi = bg[3], psi = bg[4];
     D wt2 = dsq(wt);
@@ -1493,7 +1494,7 @@ static void puls_coeffs_diff(I rI, D wt, D Lam, const D bg[NBG], double lam_shif
     D A2 = dsq(A), phi2 = dsq(phi), phi4 = dsq(phi2), phi6 = dmul(phi4, phi2), psi2 = dsq(psi);
     D A2C = dmul(A2, C), AC = dmul(A, C);
     D q = dmul(wt, H), q2 = dsq(q);
-    D lamH2 = (lam_shift == 0.0) ? dconst(ipt(0.0)) : dscale(dsq(H), lam_shift);
+    D lamH2 = izero_iv(lam_shift) ? dconst(ipt(0.0)) : dmul(dconst(lam_shift), dsq(H));
     D rphi = dmul(rD, phi), rho = ddiv(psi, phi), rho2 = dsq(rho);
     D Am1 = dsub(A, dconst(ipt(1.0)));
     D r2p4 = dmul(r2, phi4);
@@ -1568,7 +1569,7 @@ static void puls_coeffs_diff(I rI, D wt, D Lam, const D bg[NBG], double lam_shif
 }
 
 static __attribute__((noinline)) int full_step_aff(I r, double h, I wt_iv, I Lam_iv, Aff *bg, Aff *plk,
-                                                   I *symp_io, double sab_v12_scale, double lam_shift,
+                                                   I *symp_io, double sab_v12_scale, I lam_shift,
                                                    I bg_box_out[NBG], I plk_box_out[NPLK], I y1_end_out[1]) {
     I hI = ipt(h), tI = iiv(0.0, h), rI = iadd(r, tI);
     I wt_pt = ipt(imid(wt_iv)), wt2_iv = isq(wt_iv), wt2_pt = isq(wt_pt);
@@ -2000,6 +2001,54 @@ static I eval_funnel_bound(double k_f, double c1_f, double b_f, double r_cur) {
     return iadd(ipt(-k_f), iadd(imul(ipt(c1_f), u), imul(ipt(b_f), isq(u))));
 }
 
+static I eval_funnel_bound_iv(double k_f, double c1_f, double b_f, I r_iv) {
+    I u = iinv(r_iv);
+    return iadd(ipt(-k_f), iadd(imul(ipt(c1_f), u), imul(ipt(b_f), isq(u))));
+}
+
+/* Rigorous dependency-free enclosure of rho(r) = psi(r)/phi(r) and its derivative
+ * rho'(r) over [r_prev, r_cur] via two MVT-Picard tightenings of the exact CSW Riccati
+ * ODE (2.5), returning a tight lower bound on the fence margin:
+ *   side == 0: inf_{r in [r_prev, r_cur]} (rho(r) - rho_-(r))
+ *   side == 1: inf_{r in [r_prev, r_cur]} (rho_+(r) - rho(r)) */
+static double enclose_rho_margin_step(double r_prev, double r_cur, double h,
+                                      I w2_iv, I Lam_iv, I A_b, I C_b, I phi_b, I psi_b,
+                                      I rho_prev, I rho_cur,
+                                      double k_f, double c1_f, double b_f, int side) {
+    I r_step = iiv(r_prev, r_cur);
+    I rho_b = idiv(psi_b, phi_b);
+    I phi2 = isq(phi_b);
+    I U_b = iadd(phi2, iscale(imul(Lam_iv, isq(phi2)), 0.5));
+    I dU_b = iadd(ipt(1.0), imul(Lam_iv, phi2));
+    I p_b = isub(idiv(iadd(A_b, ipt(1.0)), r_step), imul(r_step, imul(A_b, U_b)));
+    I q_b = imul(A_b, isub(imul(w2_iv, C_b), dU_b));
+    I hh = iiv(0.0, 0.5 * h);
+    I rp = ipt(0.0);
+    int it;
+    for (it = 0; it < 3; it++) {
+        rp = isub(isub(ineg(isq(rho_b)), imul(p_b, rho_b)), q_b);
+        I r_left  = iadd(rho_prev, imul(hh, rp));
+        I r_right = isub(rho_cur,  imul(hh, rp));
+        I r_new = ihull(r_left, r_right);
+        double nlo = dmax(ilo(rho_b), ilo(r_new));
+        double nhi = dmin(ihi(rho_b), ihi(r_new));
+        if (nlo <= nhi) rho_b = iiv(nlo, nhi);
+        else break;
+    }
+    rp = isub(isub(ineg(isq(rho_b)), imul(p_b, rho_b)), q_b);
+    {
+        I u_step = iinv(r_step);
+        I dr_fence = ineg(imul(isq(u_step), iadd(ipt(c1_f), iscale(imul(ipt(b_f), u_step), 2.0))));
+        I f_prev = eval_funnel_bound(k_f, c1_f, b_f, r_prev);
+        I f_cur  = eval_funnel_bound(k_f, c1_f, b_f, r_cur);
+        I g_prev = (side == 0) ? isub(rho_prev, f_prev) : isub(f_prev, rho_prev);
+        I g_cur  = (side == 0) ? isub(rho_cur,  f_cur)  : isub(f_cur,  rho_cur);
+        I gp     = (side == 0) ? isub(rp, dr_fence)     : isub(dr_fence, rp);
+        I g_box  = ihull(iadd(g_prev, imul(hh, gp)), isub(g_cur, imul(hh, gp)));
+        return ilo(g_box);
+    }
+}
+
 static int verify_csw_funnel_barriers(const TailCert *tc, I Lam_iv) {
     int nu_sub = 32, j;
     double R_star = tc->R_star, phi_max = tc->phi_max, kdec = tc->kdec;
@@ -2191,7 +2240,7 @@ static int certify_background_and_tail(I sigma0, I Lam_iv, double wt_lo_d, doubl
 
 static int certify_riccati_tail(const TailCert *tc, I Lam_iv, const double K0[3],
                                 const double K1[3], const double K2[3], const double K3[3],
-                                double lam_shift, double *min_eig_out) {
+                                I lam_shift, double *min_eig_out) {
     int nsub = 512, j;
     double min_eig = 1e100;
     double phi_max = tc->phi_max, kdec = tc->kdec, R_star = tc->R_star;
@@ -2214,7 +2263,7 @@ static int certify_riccati_tail(const TailCert *tc, I Lam_iv, const double K0[3]
         I w2C = imul(isq(tc->w0), imul(A, exp_d));
         I AC_w2 = imul(A, w2C);
         I q = imul(tc->w0, imul(A, isqrt(exp_d)));
-        I lamH2 = (lam_shift == 0.0) ? ipt(0.0) : iscale(imul(tc->c_inf, imul(A2, exp_d)), lam_shift);
+        I lamH2 = izero_iv(lam_shift) ? ipt(0.0) : imul(imul(tc->c_inf, imul(A2, exp_d)), lam_shift);
 
         I rlo = iadd(ipt(-tc->klo_f), iadd(imul(ipt(tc->c1_f), uI), imul(ipt(tc->b_lo_f), u2)));
         I rhi = iadd(ipt(-tc->khi_f), iadd(imul(ipt(tc->c1_f), uI), imul(ipt(tc->b_hi_f), u2)));
@@ -2312,7 +2361,7 @@ typedef struct {
 
 static int certify_star_modes_sh(I sigma0, I Lam_iv, double wt_lo, double wt_hi, double R_star,
                                  int expected_modes, int sab_drop_k12, double sab_v12_scale,
-                                 double lam_shift, ModeCert *mc) {
+                                 I lam_shift, ModeCert *mc) {
     double r_start = 0.0625;
     I r0 = ipt(r_start);
     I wt_iv = iiv(wt_lo, wt_hi);
@@ -2378,7 +2427,7 @@ static int certify_star_modes_sh(I sigma0, I Lam_iv, double wt_lo, double wt_hi,
         Rmat.d = imul(y3, inv_y1);
 
         double K0[3], K1[3], K2[3], K3[3];
-        double lam_phys = lam_shift * imid(mc->tc.c_inf);
+        double lam_phys = imid(lam_shift) * imid(mc->tc.c_inf);
         build_riccati_witness_deg3(imid(mc->tc.w0), imid(mc->tc.M_adm), lam_phys, K0, K1, K2, K3);
         if (sab_drop_k12) { K1[0]=K1[1]=K1[2]=0.0; K2[0]=K2[1]=K2[2]=0.0; K3[0]=K3[1]=K3[2]=0.0; }
 
@@ -3124,6 +3173,27 @@ static void mvt_eval_v(const Aff slot[7], I ds_iv, I dL_iv, I ddw_iv, I out[4]) 
         out[i] = iadd(v0[i], iadd(imul(ds_iv, vs[i]), iadd(imul(dL_iv, vL[i]), imul(ddw_iv, vw[i]))));
 }
 
+/* Dependency-reduced enclosure of rho = psi/phi via scalar MVT on f = psi - rho0*phi. */
+static I mvt_eval_rho(const Aff slot[7], I ds_iv, I dL_iv, I phi_iv, I psi_iv) {
+    I r_dir = idiv(psi_iv, phi_iv);
+    I v0[4];
+    aff_to_box(&slot[0], v0);
+    if (!ipos(v0[2])) return r_dir;
+    {
+        double rho0 = imid(idiv(v0[3], v0[2]));
+        I c[4];
+        c[0] = ipt(0.0); c[1] = ipt(0.0); c[2] = ipt(-rho0); c[3] = ipt(1.0);
+        I f0 = aff4_dot(&slot[0], c);
+        I fs = aff4_dot(&slot[1], c);
+        I fL = aff4_dot(&slot[3], c);
+        I num = iadd(f0, iadd(imul(ds_iv, fs), imul(dL_iv, fL)));
+        I r_mvt = iadd(ipt(rho0), idiv(num, phi_iv));
+        double lo = dmax(ilo(r_dir), ilo(r_mvt));
+        double hi = dmin(ihi(r_dir), ihi(r_mvt));
+        return (lo <= hi) ? iiv(lo, hi) : r_dir;
+    }
+}
+
 static __attribute__((noinline)) int certify_tail_derivs_2d(const TailCert *tc, I wt_iv, I Lam_iv,
                                                             double s_sig, double s_lam,
                                                             const J2 y[4], const Aff slot[7],
@@ -3461,6 +3531,9 @@ static __attribute__((noinline)) int certify_tail_derivs_2d(const TailCert *tc, 
 typedef struct {
     TailCert tc;
     I M_adm, Mp, Mpp, w0p, MLam;
+    double side0_min_rho_margin;
+    double side1_max_rho_margin;
+    int rphi2_dec;
     int nondecay;
 } Box2DCert;
 
@@ -3482,6 +3555,7 @@ static __attribute__((noinline)) int certify_box2d_mvt(I sigma_iv, I Lam_iv,
     double r_cur;
     int s, side;
     int nslots = full_j2 ? 7 : 4;
+    int rphi2_dec = (R_star >= 12.0) ? 1 : 0;
 
     g_bad = 0;
     for (s = 0; s < 4; s++) y[s] = jpt(ipt(0.0));
@@ -3493,6 +3567,10 @@ static __attribute__((noinline)) int certify_box2d_mvt(I sigma_iv, I Lam_iv,
         if (!j2_mvt_step_aff(ipt(r_cur), h, sigma_iv, Lam_iv, wt_mid, s_sig, s_lam,
                              dw_iv, full_j2, slot, yv_box, NULL)) return 0;
         if (!ipos(yv_box[2])) return 0;
+        if (rphi2_dec && r_cur + h > 12.0) {
+            I r_step = iiv(dmax(r_cur, 12.0), r_cur + h);
+            if (!ineg_s(iadd(yv_box[2], imul(iscale(r_step, 2.0), yv_box[3])))) rphi2_dec = 0;
+        }
         r_cur += h;
     }
     mvt_eval_v(slot, ds_iv, dL_iv, dw_iv, yv_R);
@@ -3504,23 +3582,65 @@ static __attribute__((noinline)) int certify_box2d_mvt(I sigma_iv, I Lam_iv,
     }
 
     if (!build_csw_tail_cert(yv_R[0], yv_R[1], yv_R[2], wt_iv, Lam_iv, R_star, &out->tc)) return 0;
+    out->rphi2_dec = rphi2_dec;
+    out->side0_min_rho_margin = 1e100;
+    out->side1_max_rho_margin = 1e100;
 
     for (side = 0; side < 2; side++) {
         int exited = 0;
         double r_max_ext = R_star + 55.0;
+        double margin_min = 1e100;
         if (iwid(sigma_iv) <= 1e-14 && iwid(Lam_iv) <= 1e-14) {
-            I w_s = iadd(ipt(wt_mid), ipt(side == 0 ? -dw_rad : dw_rad));
+            I w_s = iadd(ipt(wt_mid), iadd(imul(ipt(s_sig), ds_iv),
+                         iadd(imul(ipt(s_lam), dL_iv), ipt(side == 0 ? -dw_rad : dw_rad))));
             I w2_s = isq(w_s);
             BgOrigin o_s;
             Aff a_s;
-            I ys5[NBG], ybs5[NBG];
+            I ys5[NBG], ys5_prev[NBG], ybs5[NBG];
             if (!certify_bg_origin(ipt(0.0625), sigma_iv, w_s, Lam_iv, &o_s, ys5)) return 0;
             aff_from_box(&a_s, NBG, ys5);
             for (r_cur = 0.0625; r_cur < r_max_ext; ) {
+                double r_prev = r_cur;
                 double h = step_size_at(r_cur);
+                int j5;
+                for (j5 = 0; j5 < NBG; j5++) ys5_prev[j5] = ys5[j5];
                 if (!bg_step_aff(ipt(r_cur), h, w2_s, Lam_iv, &a_s, ybs5)) break;
                 aff_to_box(&a_s, ys5);
                 r_cur += h;
+                if (side == 0 && !ipos(ybs5[3])) break;
+                if (r_cur >= R_star) {
+                    if (side == 0) {
+                        double m0 = -1.0;
+                        if (r_cur > R_star && ipos(ybs5[3]) && ipos(ys5_prev[3]) && ipos(ys5[3])) {
+                            m0 = enclose_rho_margin_step(r_prev, r_cur, h, w2_s, Lam_iv,
+                                                         ybs5[0], ybs5[1], ybs5[3], ybs5[4],
+                                                         idiv(ys5_prev[4], ys5_prev[3]), idiv(ys5[4], ys5[3]),
+                                                         out->tc.klo_f, out->tc.c1_f, out->tc.b_lo_f, 0);
+                        } else if (r_cur == R_star && ipos(ys5[3])) {
+                            I rl_R = eval_funnel_bound(out->tc.klo_f, out->tc.c1_f, out->tc.b_lo_f, R_star);
+                            m0 = ilo(isub(idiv(ys5[4], ys5[3]), rl_R));
+                        }
+                        if (m0 < margin_min) margin_min = m0;
+                    } else {
+                        double m1 = -1.0;
+                        if (r_cur > R_star && ipos(ybs5[3]) && ipos(ys5_prev[3]) && ipos(ys5[3])) {
+                            m1 = enclose_rho_margin_step(r_prev, r_cur, h, w2_s, Lam_iv,
+                                                         ybs5[0], ybs5[1], ybs5[3], ybs5[4],
+                                                         idiv(ys5_prev[4], ys5_prev[3]), idiv(ys5[4], ys5[3]),
+                                                         out->tc.khi_f, out->tc.c1_f, out->tc.b_hi_f, 1);
+                        } else if (r_cur == R_star && ipos(ys5[3])) {
+                            I rh_R = eval_funnel_bound(out->tc.khi_f, out->tc.c1_f, out->tc.b_hi_f, R_star);
+                            m1 = ilo(isub(rh_R, idiv(ys5[4], ys5[3])));
+                        } else if (ineg_s(ybs5[4]) && ihi(ybs5[3]) > 0.0) {
+                            I rh_step = eval_funnel_bound_iv(out->tc.khi_f, out->tc.c1_f, out->tc.b_hi_f,
+                                                             iiv(dmax(r_prev, R_star), r_cur));
+                            m1 = ilo(isub(rh_step, idiv(ipt(ihi(ybs5[4])), ipt(ihi(ybs5[3])))));
+                        } else if (ihi(ybs5[3]) <= 0.0) {
+                            m1 = 1e100;
+                        }
+                        if (m1 < margin_min) margin_min = m1;
+                    }
+                }
                 if (side == 0) {
                     if (ipos(ys5[4])) { exited = 1; break; }
                     if (r_cur >= R_star && ipos(ys5[3])) {
@@ -3538,15 +3658,59 @@ static __attribute__((noinline)) int certify_box2d_mvt(I sigma_iv, I Lam_iv,
             if (exited) g_bad = 0; /* clear any post-exit overflow guard only if exited == 1 */
         } else {
             I dws = ipt(side == 0 ? -dw_rad : dw_rad);
+            I w_side = iadd(ipt(wt_mid), iadd(imul(ipt(s_sig), ds_iv), iadd(imul(ipt(s_lam), dL_iv), dws)));
+            I w2_side = isq(w_side);
             Aff sh[7];
             I ys[4], yb[4];
+            I rho_prev_iv = ipt(0.0), rho_cur_iv = ipt(0.0);
+            int has_rho_prev = 0, has_rho_cur = 0;
             if (!init_mvt_slots(r0, sigma_iv, Lam_iv, wt_mid, s_sig, s_lam, dws, 0, sh)) return 0;
+            mvt_eval_v(sh, ds_iv, dL_iv, ipt(0.0), ys);
+            if (ipos(ys[2])) { rho_cur_iv = mvt_eval_rho(sh, ds_iv, dL_iv, ys[2], ys[3]); has_rho_cur = 1; }
             for (r_cur = r_start; r_cur < r_max_ext; ) {
+                double r_prev = r_cur;
                 double h = step_size_at(r_cur);
+                rho_prev_iv = rho_cur_iv; has_rho_prev = has_rho_cur;
                 if (!j2_mvt_step_aff(ipt(r_cur), h, sigma_iv, Lam_iv, wt_mid, s_sig, s_lam,
                                      dws, 0, sh, yb, NULL)) break;
                 mvt_eval_v(sh, ds_iv, dL_iv, ipt(0.0), ys);
+                has_rho_cur = ipos(ys[2]);
+                if (has_rho_cur) rho_cur_iv = mvt_eval_rho(sh, ds_iv, dL_iv, ys[2], ys[3]);
                 r_cur += h;
+                if (side == 0 && !ipos(yb[2])) break;
+                if (r_cur >= R_star) {
+                    if (side == 0) {
+                        double m0 = -1.0;
+                        if (r_cur > R_star && ipos(yb[2]) && has_rho_prev && has_rho_cur) {
+                            m0 = enclose_rho_margin_step(r_prev, r_cur, h, w2_side, Lam_iv,
+                                                         yb[0], yb[1], yb[2], yb[3],
+                                                         rho_prev_iv, rho_cur_iv,
+                                                         out->tc.klo_f, out->tc.c1_f, out->tc.b_lo_f, 0);
+                        } else if (r_cur == R_star && has_rho_cur) {
+                            I rl_R = eval_funnel_bound(out->tc.klo_f, out->tc.c1_f, out->tc.b_lo_f, R_star);
+                            m0 = ilo(isub(rho_cur_iv, rl_R));
+                        }
+                        if (m0 < margin_min) margin_min = m0;
+                    } else {
+                        double m1 = -1.0;
+                        if (r_cur > R_star && ipos(yb[2]) && has_rho_prev && has_rho_cur) {
+                            m1 = enclose_rho_margin_step(r_prev, r_cur, h, w2_side, Lam_iv,
+                                                         yb[0], yb[1], yb[2], yb[3],
+                                                         rho_prev_iv, rho_cur_iv,
+                                                         out->tc.khi_f, out->tc.c1_f, out->tc.b_hi_f, 1);
+                        } else if (r_cur == R_star && has_rho_cur) {
+                            I rh_R = eval_funnel_bound(out->tc.khi_f, out->tc.c1_f, out->tc.b_hi_f, R_star);
+                            m1 = ilo(isub(rh_R, rho_cur_iv));
+                        } else if (ineg_s(yb[3]) && ihi(yb[2]) > 0.0) {
+                            I rh_step = eval_funnel_bound_iv(out->tc.khi_f, out->tc.c1_f, out->tc.b_hi_f,
+                                                             iiv(dmax(r_prev, R_star), r_cur));
+                            m1 = ilo(isub(rh_step, idiv(ipt(ihi(yb[3])), ipt(ihi(yb[2])))));
+                        } else if (ihi(yb[2]) <= 0.0) {
+                            m1 = 1e100;
+                        }
+                        if (m1 < margin_min) margin_min = m1;
+                    }
+                }
                 if (side == 0) {
                     if (ipos(ys[3])) { exited = 1; break; }
                     if (r_cur >= R_star && ipos(ys[2])) {
@@ -3564,6 +3728,8 @@ static __attribute__((noinline)) int certify_box2d_mvt(I sigma_iv, I Lam_iv,
             if (exited) g_bad = 0;
         }
         if (!exited) return 0;
+        if (side == 0) out->side0_min_rho_margin = margin_min;
+        else           out->side1_max_rho_margin = margin_min;
     }
 
     out->Mpp = ipt(0.0);
@@ -3578,7 +3744,7 @@ static __attribute__((noinline)) int certify_box2d_mvt(I sigma_iv, I Lam_iv,
 static __attribute__((noinline)) int full_step_mvt_aff(I r, double h, I s_iv, I Lam_iv,
                                                        double wt_mid, double s_sig, I dw_iv,
                                                        Aff slot[7], Aff *plk, I *symp_io,
-                                                       double lam_shift,
+                                                       I lam_shift,
                                                        I bg_box_out[NBG], I plk_box_out[NPLK],
                                                        I y1_end_out[1]) {
     I hI = ipt(h), tI = iiv(0.0, h), rI = iadd(r, tI);
@@ -3809,7 +3975,7 @@ static __attribute__((noinline)) int full_step_mvt_aff(I r, double h, I s_iv, I 
 static __attribute__((noinline)) int certify_star_modes_mvt_sh(I sigma_iv, I Lam_iv,
                                                                double wt_mid, double s_sig,
                                                                double dw_rad, double R_star,
-                                                               int expected_modes, double lam_shift,
+                                                               int expected_modes, I lam_shift,
                                                                ModeCert *mc) {
     double r_start = 0.015625;
     double s_mid = imid(sigma_iv);
@@ -3914,7 +4080,7 @@ static __attribute__((noinline)) int certify_star_modes_mvt_sh(I sigma_iv, I Lam
         Rmat.d = imul(y3, inv_y1);
 
         double K0[3], K1[3], K2[3], K3[3];
-        double lam_phys = lam_shift * imid(mc->tc.c_inf);
+        double lam_phys = imid(lam_shift) * imid(mc->tc.c_inf);
         build_riccati_witness_deg3(imid(mc->tc.w0), imid(mc->tc.M_adm), lam_phys, K0, K1, K2, K3);
         double mtail_lo = 0.0;
         if (!certify_riccati_tail(&mc->tc, Lam_iv, K0, K1, K2, K3, lam_shift, &mtail_lo)) return 0;

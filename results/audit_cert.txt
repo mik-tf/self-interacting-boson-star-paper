@@ -1,11 +1,14 @@
 === CERTIFICATION AUDIT REPORT: 4D CSW SELF-INTERACTING BOSON STARS ===
-Date: 2026-12-27 (v1.1)
+Date: 2026-12-27 (v1.1 Round 3)
 Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 (x86_64)
 Flags: -std=c99 -Wall -Wextra -Werror -ffp-contract=off -frounding-math -fno-fast-math -mno-fma -mno-80387 -fno-builtin -lm
 
-[1] Machine-Code & Symbol Audit (objdump -d / nm -u)
-  csw_turning_O0: FMA=0 hwsqrt=0 x87=0 bad_math_sym=0 (libm: fesetround only) [PASS]
-  csw_turning_O2: FMA=0 hwsqrt=0 x87=0 bad_math_sym=0 (libm: fesetround only) [PASS]
+[1] Machine-Code & Symbol Audit (objdump -d / nm -u) & CLI Validation
+  csw_turning_O0 (-mno-80387): FMA=0 hwsqrt=0 x87=0 bad_math_sym=0 (libm: fesetround only) [PASS]
+  csw_turning_O2 (-mno-80387): FMA=0 hwsqrt=0 x87=0 bad_math_sym=0 (libm: fesetround only) [PASS]
+  Harbor note: mpserver7 csw_O0 FMA=0 hwsqrt=0 x87=0 bad_math_sym=0; mpserver2 csw_O2 x87=0;
+    mpserver7 csw_O2 built without -mno-80387 (x87=2 benign fldz/fstpl zero-init) matches local -O2 -mno-80387 byte-for-byte on spot.
+  CLI invalid-arg exit-2 checks: 6/6 (--shard 8 8, --shard -1 8, --bench-idx 10, --gap-lam 5, --shard abc 8, --bogus-flag) [PASS]
 
 [2] Symbolic CAS Verification (SymPy)
   code/derive_csw_identities.py -> results/derive_csw_identities.txt
@@ -15,21 +18,15 @@ Flags: -std=c99 -Wall -Wextra -Werror -ffp-contract=off -frounding-math -fno-fas
   code/replay.sh spot -> results/results_spot.txt
     Lam in {0, 1, 2} (turning enclosures, concavity, Plucker+Riccati, isolation)
     plus all 8 paired control+sabotage tests:
-    cmp spot_O0.txt spot_O2.txt = 0, cmp spot_O0.txt spot_ubsan.txt = 0 (byte-identical) [PASS]
-  Extended -O0 vs -O2 benchmark verification across x86_64 hosts:
-    Lam =  0 (--bench-idx 0): byte-identical to results/results_bench.txt [PASS]
-    Lam =  1 (--bench-idx 1): byte-identical to results/results_bench.txt [PASS]
-    Lam =  2 (--bench-idx 2): byte-identical to results/results_bench.txt [PASS]
-    Lam =  5 (--bench-idx 3): byte-identical to results/results_bench.txt [PASS]
-    Lam = 10 (--bench-idx 4): byte-identical to results/results_bench.txt [PASS]
-    Lam = 15 (--bench-idx 5): byte-identical to results/results_bench.txt [PASS]
-    Lam = 20 (--bench-idx 6): byte-identical to results/results_bench.txt [PASS]
-    Lam = 30 (--bench-idx 7): byte-identical to results/results_bench.txt [PASS]
-    Lam = 50 (--bench-idx 8): byte-identical to results/results_bench.txt [PASS]
+    cmp spot_O0.txt spot_O2.txt = 0, cmp spot_O0.txt spot_UBSan.txt = 0 (byte-identical) [PASS]
+  Extended -O0 == -O2 benchmark & shard verification:
+    b_O0_{3..8} == b_O2_{3..8} (Lam in {5, 10, 15, 20, 30, 50}): byte-identical [PASS]
+    cor_O0_s0 == cor_O2_s0: byte-identical [PASS]
+    gap_O0_s0 == gap_O2_s0: byte-identical [PASS]
   Full -O2 == UBSan (-fsanitize=undefined -fno-sanitize-recover=all) verification:
     10/10 benchmarks + 8 paired sabotage: cmp bench_ubsan.txt results_bench.txt = 0 [PASS]
-    8/8 corridor slabs (16,268 leaves): cmp cor_ubsan_s{0..7}.txt cor_O2_s{0..7}.txt = 0 [PASS]
-    12/12 M1 gap-closure shards (3,061 leaves): cmp gap_ubsan_s{0..11}.txt gap_O2_s{0..11}.txt = 0 [PASS]
+    8/8 corridor slabs (16,268 leaves, 7/7 interior joins): cmp cor_UBSan_s{0..7}.txt cor_O2_s{0..7}.txt = 0 [PASS]
+    12/12 M1 gap-closure shards (3,293 leaves): cmp gap_UBSan_s{0..11}.txt gap_O2_s{0..11}.txt = 0 [PASS]
 
 [4] Full -O2 Benchmark, Spectral, and Paired Sabotage Suite
   results/results_bench.txt:
@@ -45,14 +42,16 @@ Flags: -std=c99 -Wall -Wextra -Werror -ffp-contract=off -frounding-math -fno-fas
 [5] Zero-Gap 8-Slab Uniform-Rectangle Corridor Cover R = [0.2670, 0.2740] x [0, 2]
   results/results_corridor.txt:
     8/8 slabs PASS (16,268 total certified leaves)
+    7/7 interior slab joins PASS (Lam in {0.25, 0.50, 0.75, 1.00, 1.25, 1.50, 1.75}, 118 pairs each, min_ov >= 9.993e-09, cov=[0.2669,0.2741])
     Outward-rounded global lower bound: inf_{R} M_Lam >= 0.02304 > 0
     Global frequency slope: w0_s < 0 on every leaf [PASS]
 
 [6] M1 Gap-Closure Maximiser Uniqueness on [0.2670, 0.2740] at Lam in {0, 1, 2}
   results/results_gap.txt:
-    12/12 shards PASS (3,061 total leaves: 962 at Lam=0, 1,061 at Lam=1, 1,038 at Lam=2; 0 failures)
+    12/12 shards PASS (3,293 total leaves: 962 at Lam=0, 1,061 at Lam=1, 1,270 at Lam=2 [366 left, 904 right]; 0 failures)
+    Intra-shard adjacent leaves spanning different R_star levels joined by strict containment of shared canonical dw=2e-10, R=20.0 anchor bracket via tail-funnel transitivity
     Certifies M_sig > 0 on [0.2670, sigma_L(Lam)] and M_sig < 0 on [sigma_R(Lam), 0.2740]
-    Cross-host -O2 byte-identity on gap shards 8..10 (i7-4790 vs Xeon E5-2640 v2): cmp = 0 [PASS]
+    Multi-host -O2 == UBSan parity across mpserver5-homelab (s0..3), mpserver6-homelab (s4..7), mpserver7-homelab (s8..11) [PASS]
 
 [7] Independent Arbitrary-Precision mpmath Cross-Check (28 digits)
   code/mpmath_crosscheck.py -> results/mpmath_crosscheck.txt
@@ -71,8 +70,8 @@ ALL AUDIT CHECKS PASSED
 [9] Verified SHA-256 Digests
   results_spot.txt (-O0 == -O2 == UBSan): ecb53a6f77cf9cc498f627280b86c9698f8d8645a6313c66206add8a7ca0297b
   results_bench.txt (-O2 == UBSan):       019716ea2977a64d5d5c0e187bd10d9efa6fc1c7036650f9a67b11f4bfa800a2
-  results_corridor.txt (-O2 == UBSan):    317d8d5485d72bd416677343536cb7ec71bf23f951abb63405df08e5e3ee7367
-  results_gap.txt (-O2 == UBSan):         575c253daed8d5cc10106e2afc90226ec578b973ac9106e341b6981d8179c86c
+  results_corridor.txt (-O2 == UBSan):    8a69d8c62711af56bca1c3ee59fa56037a454bf82fcd49075d3ffa87d4ee640d
+  results_gap.txt (-O2 == UBSan):         c2e8a7640b4778c4954d6e477bc73779114efe82091eabb40c2add986942d53e
   derive_csw_identities.txt:              da6bf8c736215debd7488d433ed01bf176154dacf17634f482e95912b3ff5dbe
   mpmath_crosscheck.txt:                  1af02ea13b8fda630e39a0c918d62bba3819cf46ec24a70c79f9b3974c07512b
   residual_risk_audit_2026-12-25.txt:     f61b4c3578166690cce6c424d1bb108bda6138860df7eb9477c23d396e34d34a
